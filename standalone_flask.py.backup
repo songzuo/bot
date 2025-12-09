@@ -1,0 +1,76 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""
+独立的Flask应用 - 直接处理交易流水API
+"""
+
+from flask import Flask, jsonify
+import sqlite3
+import json
+import time
+
+app = Flask(__name__)
+
+@app.route('/api/v1/account/transactions', methods=['GET'])
+def get_transactions():
+    """获取交易流水 - 独立版本"""
+    print(f"\n{'#'*100}\n")
+    print(f"[独立Flask] API被调用！时间: {time.time()}")
+    print(f"[独立Flask] 直接查询数据库...")
+    print(f"{'#'*100}\n")
+
+    try:
+        # 直接查询数据库
+        conn = sqlite3.connect('intelligent_trading_system.db')
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, type, amount, balance_before, balance_after, timestamp, note, status FROM fund_transactions ORDER BY timestamp ASC LIMIT 100")
+        rows = cursor.fetchall()
+        conn.close()
+
+        print(f"[独立Flask] 获取到 {len(rows)} 条记录")
+
+        # 转换为字典
+        transactions = []
+        for row in rows:
+            transactions.append({
+                'id': row[0],
+                'type': row[1],
+                'type_text': '入金' if row[1] == 'deposit' else ('出金' if row[1] == 'withdraw' else row[1]),
+                'amount': row[2],
+                'balance_before': row[3],
+                'balance_after': row[4],
+                'timestamp': row[5],
+                'note': row[6] or '',
+                'status': row[7]
+            })
+
+        result = {
+            "success": True,
+            "data": {
+                "transactions": transactions,
+                "count": len(transactions)
+            },
+            "timestamp": time.time(),
+            "source": "standalone_flask"
+        }
+
+        print(f"[独立Flask] 准备返回 {len(transactions)} 条记录")
+        return jsonify(result)
+
+    except Exception as e:
+        print(f"[独立Flask] 错误: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "data": {"transactions": [], "count": 0}
+        }), 500
+
+@app.route('/health', methods=['GET'])
+def health():
+    return jsonify({"status": "healthy", "service": "standalone_flask"})
+
+if __name__ == '__main__':
+    print("\n独立Flask应用启动在端口 8082...\n")
+    app.run(host='0.0.0.0', port=8082, debug=True)

@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务管理 - Freqtrade 智能交易系统</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+        }
+        .header .subtitle {
+            margin-top: 5px;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        .tab {
+            background: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            white-space: nowrap;
+        }
+        .tab:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+        }
+        .tab.active {
+            background: #667eea;
+            color: white;
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.4);
+        }
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .section-title {
+            color: #667eea;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .section-title h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+        .btn-primary {
+            background: #667eea;
+        }
+        .btn-success {
+            background: #4CAF50;
+        }
+        .btn-success:hover {
+            background: #45a049;
+        }
+        .btn-warning {
+            background: #ff9800;
+        }
+        .btn-warning:hover {
+            background: #e68900;
+        }
+        .btn-danger {
+            background: #f44336;
+        }
+        .btn-danger:hover {
+            background: #da190b;
+        }
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .action-button {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .action-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .action-button.full-collection {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .action-button.incremental-collection {
+            background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+            color: white;
+        }
+        .action-button.batch-collection {
+            background: linear-gradient(135deg, #FF9800 0%, #FFC107 100%);
+            color: white;
+        }
+        .action-button h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .action-button p {
+            margin-bottom: 15px;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .task-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .task-item {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .task-id {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 14px;
+        }
+        .task-status {
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .task-status.status-pending {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        .task-status.status-running {
+            background: #fff3e0;
+            color: #ff6f00;
+        }
+        .task-status.status-completed {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+        .task-status.status-failed {
+            background: #ffebee;
+            color: #d32f2f;
+        }
+        .task-status.status-canceled {
+            background: #f5f5f5;
+            color: #757575;
+        }
+        .task-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .task-type, .task-created {
+            font-size: 14px;
+            color: #666;
+        }
+        .task-progress-info {
+            margin-top: 10px;
+        }
+        .task-progress {
+            font-size: 14px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        .task-progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .task-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+        .no-tasks {
+            text-align: center;
+            color: #999;
+            padding: 40px 0;
+            font-style: italic;
+        }
+        .refresh-btn {
+            background: #f8f9fa;
+            color: #667eea;
+            border: 1px solid #667eea;
+        }
+        .refresh-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+            .task-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 数据采集任务管理</h1>
+            <div class="subtitle">管理、监控和跟踪所有数据采集任务的执行状态</div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab" data-tab="dashboard">🏠 首页</button>
+            <button class="tab active" data-tab="tasks">📋 任务管理</button>
+            <button class="tab" data-tab="stats">📊 数据统计</button>
+            <button class="tab" data-tab="market">📈 市场数据</button>
+            <button class="tab" data-tab="transactions">📝 交易记录</button>
+            <button class="tab" data-tab="funds">💰 资金管理</button>
+        </div>
+
+        <div class="panel">
+            <div class="section-title">
+                <h2>🚀 创建新任务</h2>
+            </div>
+            
+            <div class="action-buttons">
+                <div class="action-button full-collection" id="start-full-collection">
+                    <h3>完整数据采集</h3>
+                    <p>采集所有可用数据源的完整历史数据</p>
+                    <button class="btn btn-success">开始采集</button>
+                </div>
+                
+                <div class="action-button incremental-collection" id="start-incremental-collection">
+                    <h3>增量数据采集</h3>
+                    <p>只采集最新时间段的数据，节省资源</p>
+                    <button class="btn btn-success">开始采集</button>
+                </div>
+                
+                <div class="action-button batch-collection" id="start-batch-collection">
+                    <h3>批量数据采集</h3>
+                    <p>同时采集指定数量的数据源</p>
+                    <button class="btn btn-success">开始采集</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="section-title">
+                <h2>📋 任务列表</h2>
+                <button class="btn refresh-btn" id="refresh-tasks">🔄 刷新列表</button>
+            </div>
+            
+            <div id="task-list" class="task-list">
+                <p class="no-tasks">加载中，请稍候...</p>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="section-title">
+                <h2>📊 数据统计</h2>
+                <div>
+                    <label style="margin-right:8px">周期</label>
+                    <select id="stats-interval">
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h" selected>1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                    </select>
+                    <button class="btn refresh-btn" id="refresh-stats" style="margin-left:8px">刷新统计</button>
+                </div>
+            </div>
+            <div id="stats-summary" style="margin-bottom:10px"></div>
+            <div class="table-wrap">
+                <table class="table table-sm table-striped" style="width:100%">
+                    <thead><tr><th>交易对</th><th>数据点</th><th>最新时间</th><th>文件大小(KB)</th><th>操作</th></tr></thead>
+                    <tbody id="stats-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 线程和进程监控面板 -->
+        <div class="panel">
+            <div class="section-title">
+                <h2>🔍 系统监控</h2>
+                <button class="btn refresh-btn" id="refresh-monitoring">🔄 刷新监控</button>
+            </div>
+            
+            <div class="monitoring-info">
+                <div class="system-overview">
+                    <h3>系统概览</h3>
+                    <div class="system-stats" id="system-overview"></div>
+                </div>
+                
+                <div class="collection-threads">
+                    <h3>采集线程监控</h3>
+                    <div id="collection-threads-list"></div>
+                </div>
+                
+                <div class="all-threads">
+                    <h3>所有线程信息</h3>
+                    <div id="all-threads-list"></div>
+                </div>
+            </div>
+            
+            <style>
+                .monitoring-info {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                    gap: 20px;
+                }
+                
+                .system-stats {
+                    background: #f8f9fa;
+                    padding: 15px;
+                    border-radius: 8px;
+                    border: 1px solid #e9ecef;
+                }
+                
+                .stat-item {
+                    display: flex;
+                    justify-content: space-between;
+                    padding: 8px 0;
+                    border-bottom: 1px solid #e9ecef;
+                }
+                
+                .stat-item:last-child {
+                    border-bottom: none;
+                }
+                
+                .stat-label {
+                    font-weight: bold;
+                    color: #666;
+                }
+                
+                .stat-value {
+                    color: #667eea;
+                }
+                
+                .thread-item {
+                    background: #f8f9fa;
+                    border: 1px solid #e9ecef;
+                    border-radius: 8px;
+                    padding: 12px;
+                    margin-bottom: 10px;
+                }
+                
+                .thread-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 8px;
+                }
+                
+                .thread-info {
+                    font-size: 13px;
+                    color: #666;
+                    line-height: 1.5;
+                }
+                
+                .thread-status {
+                    padding: 2px 8px;
+                    border-radius: 10px;
+                    font-size: 11px;
+                    font-weight: bold;
+                }
+                
+                .thread-status.running {
+                    background: #e8f5e9;
+                    color: #388e3c;
+                }
+                
+                .no-monitoring-data {
+                    text-align: center;
+                    color: #999;
+                    padding: 20px;
+                    font-style: italic;
+                }
+            </style>
+        </div>
+        
+        <div class="panel">
+            <div class="section-title">
+                <h2>ℹ️ 使用说明</h2>
+            </div>
+            
+            <div class="usage-instructions">
+                <h3>任务类型说明：</h3>
+                <ul>
+                    <li><strong>完整数据采集</strong>：采集所有数据源的完整历史数据，适用于首次使用或需要更新全部数据的情况。</li>
+                    <li><strong>增量数据采集</strong>：只采集上次采集时间之后的数据，适用于定期更新数据，节省资源。</li>
+                    <li><strong>批量数据采集</strong>：同时采集指定数量的数据源，可根据系统性能灵活调整。</li>
+                </ul>
+                
+                <h3>注意事项：</h3>
+                <ul>
+                    <li>请确保在进行增量采集前已完成至少一次完整采集。</li>
+                    <li>大批量数据采集可能需要较长时间，请耐心等待。</li>
+                    <li>任务状态会自动更新，您也可以手动点击刷新按钮查看最新状态。</li>
+                    <li>系统监控面板显示当前运行的线程和进程信息，可实时监控数据采集状态。</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入模块化JavaScript文件 -->
+    <script src="/static/account.js"></script>
+    <script src="/static/funds.js"></script>
+    <script src="/static/app.js"></script>
+    <script src="/static/task_manager.js"></script>
+    <script>
+        // 页面加载后自动加载任务列表和监控信息
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载任务列表
+            window.taskManager.loadTasks();
+            
+            // 加载系统监控信息
+            loadSystemMonitoring();
+            // 加载数据统计
+            loadStats();
+            
+            // 添加标签切换功能
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabName = this.getAttribute('data-tab');
+                    if (tabName === 'dashboard') {
+                        window.location.href = '/';
+                    } else if (tabName === 'tasks') {
+                        // 当前已在任务页面，不做操作
+                    } else if (tabName === 'stats') {
+                        window.location.href = '/stats';
+                    } else if (tabName === 'market') {
+                        window.location.href = '/market';
+                    } else if (tabName === 'transactions') {
+                        window.location.href = '/transactions';
+                    } else if (tabName === 'funds') {
+                        window.location.href = '/funds';
+                    }
+                });
+            });
+            
+            // 刷新监控信息按钮
+            document.getElementById('refresh-monitoring').addEventListener('click', function() {
+                loadSystemMonitoring();
+            });
+            document.getElementById('refresh-stats').addEventListener('click', function(){ loadStats(); });
+        });
+        
+        // 加载系统监控信息
+        function loadSystemMonitoring() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    // 渲染系统概览
+                    renderSystemOverview(data);
+                    
+                    // 渲染采集线程
+                    renderCollectionThreads(data.collection_threads || []);
+                    
+                    // 渲染所有线程信息
+                    renderAllThreads(data.threads || { details: [] });
+                })
+                .catch(error => {
+                    console.error('加载系统监控信息失败:', error);
+                    document.getElementById('system-overview').innerHTML = '<p class="no-monitoring-data">无法加载系统监控信息</p>';
+                    document.getElementById('collection-threads-list').innerHTML = '<p class="no-monitoring-data">无法加载采集线程信息</p>';
+                    document.getElementById('all-threads-list').innerHTML = '<p class="no-monitoring-data">无法加载线程信息</p>';
+                });
+        }
+        
+        // 渲染系统概览
+        function renderSystemOverview(data) {
+            const overview = document.getElementById('system-overview');
+            
+            if (!data) {
+                overview.innerHTML = '<p class="no-monitoring-data">无系统信息</p>';
+                return;
+            }
+            
+            const stats = `
+                <div class="stat-item">
+                    <span class="stat-label">CPU使用率:</span>
+                    <span class="stat-value">${data.cpu_usage}%</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">内存使用率:</span>
+                    <span class="stat-value">${(data.memory_usage.percent || 0).toFixed(2)}%</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">磁盘使用率:</span>
+                    <span class="stat-value">${(data.disk_usage.percent || 0).toFixed(2)}%</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">进程ID:</span>
+                    <span class="stat-value">${data.process_info?.pid || 'N/A'}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">线程数量:</span>
+                    <span class="stat-value">${data.threads?.total || 0}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">活跃任务:</span>
+                    <span class="stat-value">${data.active_tasks || 0}</span>
+                </div>
+            `;
+            
+            overview.innerHTML = stats;
+        }
+        
+        // 渲染采集线程
+        function renderCollectionThreads(threads) {
+            const container = document.getElementById('collection-threads-list');
+            
+            if (!threads || threads.length === 0) {
+                container.innerHTML = '<p class="no-monitoring-data">当前没有运行中的采集线程</p>';
+                return;
+            }
+            
+            let html = '';
+            threads.forEach(thread => {
+                html += `
+                    <div class="thread-item">
+                        <div class="thread-header">
+                            <span class="thread-id">任务ID: ${thread.task_id}</span>
+                            <span class="thread-status running">运行中</span>
+                        </div>
+                        <div class="thread-info">
+                            <p>进度: ${thread.progress}%</p>
+                            <p>当前交易对: ${thread.current_pair}</p>
+                            <p>开始时间: ${new Date(thread.started_at).toLocaleString()}</p>
+                            <p>时间周期: ${thread.params?.timeframe || 'N/A'}</p>
+                            <p>更新模式: ${thread.params?.update_mode || 'N/A'}</p>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 渲染所有线程信息
+        function renderAllThreads(threadsData) {
+            const container = document.getElementById('all-threads-list');
+            const threads = threadsData.details || [];
+            
+            if (!threads || threads.length === 0) {
+                container.innerHTML = '<p class="no-monitoring-data">无法获取线程信息</p>';
+                return;
+            }
+            
+            let html = '';
+            threads.forEach(thread => {
+                html += `
+                    <div class="thread-item">
+                        <div class="thread-header">
+                            <span class="thread-name">${thread.name}</span>
+                            <span class="thread-status ${thread.alive ? 'running' : 'stopped'}">${thread.alive ? '运行中' : '已停止'}</span>
+                        </div>
+                        <div class="thread-info">
+                            <p>线程ID: ${thread.ident}</p>
+                            <p>守护线程: ${thread.daemon ? '是' : '否'}</p>
+                            ${thread.related_task ? `<p>相关任务: ${thread.related_task}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 自动刷新监控信息（每5秒）
+        setInterval(loadSystemMonitoring, 5000);
+    </script>
+</body>
+</html>
+        // 加载数据统计
+        function loadStats(){
+            const interval = document.getElementById('stats-interval').value;
+            fetch(`/api/v2/stats?interval=${encodeURIComponent(interval)}`)
+              .then(r=>r.json())
+              .then(data=>{
+                const sumEl = document.getElementById('stats-summary');
+                if(sumEl){ sumEl.textContent = `总币种：${data.total_symbols || 0}，总数据点：${data.total_points || 0}`; }
+                const tbody = document.getElementById('stats-tbody');
+                if(!tbody) return;
+                tbody.innerHTML = '';
+                (data.stats || []).forEach(row=>{
+                    const tr = document.createElement('tr');
+                    const latestStr = row.latest_ts ? new Date(row.latest_ts * 1000).toLocaleString('zh-CN') : '-';
+                    tr.innerHTML = `<td>${row.symbol}</td><td>${row.count}</td><td>${latestStr}</td><td>${row.file_size_kb}</td>`;
+                    const tdOp = document.createElement('td');
+                    const btn = document.createElement('button');
+                    btn.className = 'btn btn-success';
+                    btn.textContent = '增量采集';
+                    btn.addEventListener('click',()=>{
+                        startIncremental(row.symbol, interval);
+                    });
+                    tdOp.appendChild(btn);
+                    tr.appendChild(tdOp);
+                    tbody.appendChild(tr);
+                });
+              })
+              .catch(err=>{
+                const tbody = document.getElementById('stats-tbody');
+                if(tbody){ tbody.innerHTML = '<tr><td colspan="5">无法加载统计</td></tr>'; }
+              });
+        }
+
+        // 触发增量采集
+        function startIncremental(symbol, interval){
+            fetch('/api/incremental_collect', {
+                method: 'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({symbol, interval})
+            }).then(r=>r.json()).then(data=>{
+                if(data.error){ showNotification(`❌ 增量采集失败: ${data.error}`, 'error'); return; }
+                showNotification(`✅ 已触发增量采集: ${symbol} (${interval})`, 'success');
+            }).catch(e=>{
+                showNotification('⚠️ 增量采集服务不可用', 'warning');
+            });
+        }

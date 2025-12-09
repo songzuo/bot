@@ -1,0 +1,71 @@
+<div id="strategy" class="tab-content">
+    <div class="section">
+        <h2>🧠 策略管理中心</h2>
+
+        <div class="strategy-config">
+            <h4>当前激活策略</h4>
+            {% if active_strategy %}
+            <p><strong>策略名称:</strong> {{ active_strategy['name'] }}</p>
+            <p><strong>描述:</strong> {{ active_strategy['description'] }}</p>
+            <p><strong>状态:</strong> {{ '✅ 运行中' if stats['is_trading_running'] else '⏸️ 已停止' }}</p>
+            {% else %}
+            <p>未找到激活的策略</p>
+            {% endif %}
+        </div>
+
+        <div class="strategy-config">
+            <h4>策略参数配置</h4>
+            <div class="config-row">
+                <div class="config-item">
+                    <label>RSI周期</label>
+                    <input type="number" id="rsi_period" value="14" min="5" max="50">
+                </div>
+                <div class="config-item">
+                    <label>EMA短期</label>
+                    <input type="number" id="ema_short" value="9" min="5" max="50">
+                </div>
+                <div class="config-item">
+                    <label>EMA长期</label>
+                    <input type="number" id="ema_long" value="21" min="10" max="100">
+                </div>
+                <div class="config-item">
+                    <label>风险比例</label>
+                    <input type="number" id="risk_per_trade" value="2" min="0.5" max="10" step="0.5">
+                </div>
+            </div>
+            <button class="btn" onclick="updateStrategy()">💾 保存策略参数</button>
+        </div>
+
+        <div class="strategy-config">
+            <h4>可用策略列表</h4>
+            {% if strategies %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>策略名称</th>
+                        <th>描述</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for strategy in strategies %}
+                    <tr>
+                        <td>{{ strategy['name'] }}</td>
+                        <td>{{ strategy['description'] }}</td>
+                        <td>{{ '✅ 激活' if strategy['is_active'] else '⭕ 未激活' }}</td>
+                        <td>
+                            {% if not strategy['is_active'] %}
+                            <button class="btn" onclick="switchStrategy('{{ strategy['id'] }}')">切换</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>暂无策略</p>
+            {% endif %}
+        </div>
+    </div>
+</div>

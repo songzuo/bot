@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>前端数据测试</title>
+</head>
+<body>
+    <h1>前端数据测试</h1>
+    <div id="output"></div>
+
+    <script>
+        async function testTradingData() {
+            try {
+                console.log('开始测试交易数据...');
+
+                // 获取交易历史数据
+                const response = await fetch('/api/v1/trading/history?limit=3');
+                const data = await response.json();
+
+                console.log('API响应:', data);
+
+                const output = document.getElementById('output');
+
+                if (data.success && data.data && data.data.history) {
+                    output.innerHTML = '<h2>交易数据:</h2>';
+
+                    data.data.history.forEach((trade, index) => {
+                        console.log(`交易 ${index + 1}:`, trade);
+
+                        const tradeDiv = document.createElement('div');
+                        tradeDiv.style.border = '1px solid #ccc';
+                        tradeDiv.style.margin = '10px';
+                        tradeDiv.style.padding = '10px';
+
+                        // 获取时间戳
+                        const tradeTimestamp = trade.timestamp;
+                        console.log(`交易 ${index + 1} 时间戳:`, tradeTimestamp, '类型:', typeof tradeTimestamp);
+
+                        // 转换时间
+                        let timestamp = 'N/A';
+                        if (tradeTimestamp) {
+                            const tradeDate = new Date(tradeTimestamp * 1000);
+                            timestamp = tradeDate.toLocaleString('zh-CN', {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                            });
+                        }
+
+                        tradeDiv.innerHTML = `
+                            <h3>交易 ${index + 1}</h3>
+                            <p><strong>动作:</strong> ${trade.action}</p>
+                            <p><strong>交易对:</strong> ${trade.symbol}</p>
+                            <p><strong>价格:</strong> $${trade.price}</p>
+                            <p><strong>原始时间戳:</strong> ${tradeTimestamp}</p>
+                            <p><strong>时间戳类型:</strong> ${typeof tradeTimestamp}</p>
+                            <p><strong>转换时间:</strong> ${timestamp}</p>
+                            <p><strong>当前页面时间:</strong> ${new Date().toLocaleString('zh-CN')}</p>
+                        `;
+
+                        output.appendChild(tradeDiv);
+                    });
+                } else {
+                    output.innerHTML = '<p>获取交易数据失败</p>';
+                }
+
+            } catch (error) {
+                console.error('测试错误:', error);
+                document.getElementById('output').innerHTML = `<p>错误: ${error.message}</p>`;
+            }
+        }
+
+        // 页面加载完成后执行测试
+        window.onload = testTradingData;
+    </script>
+</body>
+</html>

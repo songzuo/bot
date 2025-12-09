@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据统计</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>.table-wrap{max-height:70vh;overflow:auto}</style>
+</head>
+<body class="bg-light">
+<div class="container py-3">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h3 class="mb-0">📊 历史数据统计</h3>
+    <a class="btn btn-outline-secondary" href="/task">返回任务管理</a>
+  </div>
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0">周期</label>
+        <select id="stats-interval" class="form-select" style="width:auto">
+          <option value="1m">1m</option>
+          <option value="5m">5m</option>
+          <option value="15m">15m</option>
+          <option value="1h" selected>1h</option>
+          <option value="4h">4h</option>
+          <option value="1d">1d</option>
+        </select>
+        <button id="refresh-stats" class="btn btn-primary">刷新统计</button>
+      </div>
+      <div id="stats-summary" class="mt-2"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table table-sm table-striped">
+          <thead><tr><th>交易对</th><th>数据点</th><th>最新时间</th><th>文件大小(KB)</th><th>操作</th></tr></thead>
+          <tbody id="stats-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const intervalSel = document.getElementById('stats-interval');
+  const refreshBtn = document.getElementById('refresh-stats');
+  const sumEl = document.getElementById('stats-summary');
+  const tbody = document.getElementById('stats-tbody');
+  function loadStats(){
+    const interval = intervalSel.value;
+    fetch(`/api/v2/stats?interval=${encodeURIComponent(interval)}`)
+      .then(r=>r.json())
+      .then(data=>{
+        sumEl.textContent = `总币种：${data.total_symbols || 0}，总数据点：${data.total_points || 0}`;
+        tbody.innerHTML='';
+        (data.stats||[]).forEach(row=>{
+          const tr=document.createElement('tr');
+          const latestStr = row.latest_ts ? new Date(row.latest_ts*1000).toLocaleString('zh-CN') : '-';
+          tr.innerHTML = `<td>${row.symbol}</td><td>${row.count}</td><td>${latestStr}</td><td>${row.file_size_kb}</td>`;
+          const tdOp=document.createElement('td');
+          const btn=document.createElement('button'); btn.className='btn btn-success btn-sm'; btn.textContent='增量采集';
+          btn.addEventListener('click', ()=> startIncremental(row.symbol, interval));
+          tdOp.appendChild(btn); tr.appendChild(tdOp); tbody.appendChild(tr);
+        });
+      })
+      .catch(()=>{ tbody.innerHTML='<tr><td colspan="5">无法加载统计</td></tr>'; });
+  }
+  function startIncremental(symbol, interval){
+    fetch('/api/incremental_collect', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({symbol, interval})})
+      .then(r=>r.json()).then(data=>{
+        if(data && data.task_id){
+          const link = document.createElement('a');
+          link.href = '/api/v2/task/' + data.task_id;
+          link.target = '_blank';
+          link.textContent = '查看任务详情';
+          alert('已触发增量采集: '+symbol+' ('+interval+')');
+          sumEl.appendChild(link);
+        }else{
+          alert(data.error ? ('增量采集失败: '+data.error) : '增量采集已触发');
+        }
+      })
+      .catch(()=> alert('增量采集服务不可用'));
+  }
+  refreshBtn.addEventListener('click', loadStats);
+  loadStats();
+});
+</script>
+</body>
+</html>

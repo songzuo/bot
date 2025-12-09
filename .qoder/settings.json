@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "ask": [
+      "Read(!E:\\iflow\\bot2\\freqtrade-2025.10/**)",
+      "Edit(!E:\\iflow\\bot2\\freqtrade-2025.10/**)"
+    ],
+    "allow": [
+      "Read(E:\\iflow\\bot2\\freqtrade-2025.10/**)",
+      "Edit(E:\\iflow\\bot2\\freqtrade-2025.10/**)"
+    ]
+  },
+  "memoryImport": {},
+  "monitoring": {}
+}

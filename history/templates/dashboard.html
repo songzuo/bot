@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仪表盘 - Freqtrade 历史数据服务</title>
+    <!-- 引入Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 引入Chart.js -->
+    <link href="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" rel="stylesheet">
+    <!-- 自定义样式 -->
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --info-color: #1abc9c;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* 消息提示组件样式 */
+        .message-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+            max-width: 400px;
+        }
+
+        .message-item {
+            margin-bottom: 10px;
+            border-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease-out;
+            overflow: hidden;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .message-item.fade-out {
+            animation: fadeOut 0.3s ease-in;
+            opacity: 0;
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+
+        .message-close {
+            cursor: pointer;
+            opacity: 0.7;
+        }
+
+        .message-close:hover {
+            opacity: 1;
+        }
+        
+        body {
+            font-family: var(--font-family);
+            background-color: #f8f9fa;
+            color: var(--dark-color);
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 250px;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .sidebar-item {
+            margin-bottom: 0.5rem;
+        }
+        
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.8rem 1rem;
+            color: var(--light-color);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .sidebar-link.active {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .header-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.5rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-header {
+            background-color: var(--light-color);
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--secondary-color);
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            background-color: var(--secondary-color);
+            transition: width 0.3s ease;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+        }
+        
+        .task-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .task-info {
+            flex: 1;
+        }
+        
+        .task-symbol {
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+        
+        .task-meta {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .task-progress {
+            width: 120px;
+            margin: 0 1rem;
+        }
+        
+        .task-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .task-status.running {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .task-status.completed {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .task-status.failed {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        
+        .task-status.pending {
+            background-color: #fff3e0;
+            color: #e65100;
+        }
+        
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+        
+        .btn-primary {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+            border-color: #2980b9;
+        }
+        
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .badge-success {
+            background-color: var(--success-color);
+        }
+        
+        .badge-warning {
+            background-color: var(--warning-color);
+        }
+        
+        .badge-danger {
+            background-color: var(--danger-color);
+        }
+        
+        .badge-info {
+            background-color: var(--info-color);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px;
+            }
+            
+            .main-content {
+                margin-left: 200px;
+                padding: 1rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .sidebar {
+                display: none;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa fa-database"></i>
+            <span>Freqtrade 历史数据服务</span>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li class="sidebar-item">
+                <a href="/" class="sidebar-link">
+                    <i class="fa fa-home"></i>
+                    <span>首页</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/dashboard" class="sidebar-link active">
+                    <i class="fa fa-dashboard"></i>
+                    <span>仪表盘</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/data" class="sidebar-link">
+                    <i class="fa fa-line-chart"></i>
+                    <span>历史数据</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/sources" class="sidebar-link">
+                    <i class="fa fa-plug"></i>
+                    <span>数据源管理</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/tasks" class="sidebar-link">
+                    <i class="fa fa-tasks"></i>
+                    <span>任务管理</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/settings" class="sidebar-link">
+                    <i class="fa fa-cog"></i>
+                    <span>系统设置</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+    
+    <!-- 消息提示容器 -->
+    <div id="message-container" class="message-container"></div>
+
+    <!-- 主内容区 --<main class="main-content">
+        <!-- 页头 --<div class="header">
+            <h1 class="header-title">仪表盘</h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="window.location.href='/tasks'">
+                    <i class="fa fa-plus"></i> 新建任务
+                </button>
+                <button class="btn btn-secondary" onclick="location.reload()">
+                    <i class="fa fa-refresh"></i> 刷新
+                </button>
+            </div>
+        </div>
+
+        <!-- 统计卡片 --<div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa fa-tasks"></i>
+                </div>
+                <div class="stat-number" id="total-tasks">0</div>
+                <div class="stat-label">总任务数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa fa-circle-o-notch fa-spin"></i>
+                </div>
+                <div class="stat-number" id="running-tasks">0</div>
+                <div class="stat-label">运行中任务</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa fa-check-circle"></i>
+                </div>
+                <div class="stat-number" id="completed-tasks">0</div>
+                <div class="stat-label">已完成任务</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa fa-database"></i>
+                </div>
+                <div class="stat-number" id="available-pairs">0</div>
+                <div class="stat-label">可用交易对</div>
+            </div>
+        </div>
+
+        <!-- 数据概览图表 --<div class="row">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <span>任务完成趋势</span>
+                        <select class="form-select form-select-sm w-auto" id="task-trend-period">
+                            <option value="7">最近7天</option>
+                            <option value="30">最近30天</option>
+                            <option value="90">最近90天</option>
+                        </select>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="taskTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <span>任务状态分布</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="taskStatusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 活跃任务列表 --<div class="row mt-3">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <span>活跃任务</span>
+                        <span class="badge bg-primary" id="active-tasks-count">0</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="active-tasks-container">
+                            <div class="text-center text-muted py-5">
+                                <i class="fa fa-info-circle fa-2x mb-2"></i>
+                                <p>暂无活跃任务</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 快速数据采集 --<div class="row mt-3">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <span>快速数据采集</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label for="quick-symbol">交易对</label>
+                                    <select id="quick-symbol" class="form-select">
+                                        <option value="BTC/USDT">BTC/USDT</option>
+                                        <option value="ETH/USDT">ETH/USDT</option>
+                                        <option value="BNB/USDT">BNB/USDT</option>
+                                        <option value="SOL/USDT">SOL/USDT</option>
+                                        <option value="XRP/USDT">XRP/USDT</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label for="quick-interval">时间周期</label>
+                                    <select id="quick-interval" class="form-select" onchange="updateQuickDaysOptions()">
+                                        <option value="1h">1小时</option>
+                                        <option value="4h">4小时</option>
+                                        <option value="1d">1天</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label for="quick-days">采集天数</label>
+                                    <select id="quick-days" class="form-select">
+                                        <!-- 动态生成选项 -->
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label>&nbsp;</label>
+                                    <div class="d-grid">
+                                        <button id="quick-collect-btn" class="btn btn-primary">开始采集</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-6">
+                                <button id="incremental-collect-btn" class="btn btn-success mr-2 mb-2">
+                                    <i class="fa fa-plus-circle"></i> 增量采集
+                                </button>
+                                <button id="batch-collect-btn" class="btn btn-info mb-2">
+                                    <i class="fa fa-tasks"></i> 批量采集
+                                </button>
+                            </div>
+                            <div class="col-md-6 text-right">
+                                <a href="/tasks" class="btn btn-outline-secondary mb-2">
+                                    <i class="fa fa-list"></i> 查看所有任务
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 最近完成任务 --<div class="row mt-3">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <span>最近完成的任务</span>
+                        <a href="/tasks" class="text-primary text-sm">查看全部</a>
+                    </div>
+                    <div class="card-body">
+                        <div id="recent-tasks-container">
+                            <div class="text-center text-muted py-5">
+                                <i class="fa fa-info-circle fa-2x mb-2"></i>
+                                <p>暂无完成的任务</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 引入JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        // 任务趋势图表
+        let taskTrendChart;
+        let taskStatusChart;
+        
+        // 初始化图表
+        function initCharts() {
+            // 任务趋势图表
+            const taskTrendCtx = document.getElementById('taskTrendChart').getContext('2d');
+            taskTrendChart = new Chart(taskTrendCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '已完成任务',
+                        data: [],
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '失败任务',
+                        data: [],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 任务状态分布图表
+            const taskStatusCtx = document.getElementById('taskStatusChart').getContext('2d');
+            taskStatusChart = new Chart(taskStatusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['运行中', '已完成', '失败', '等待中'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: [
+                            '#3498db',
+                            '#27ae60',
+                            '#e74c3c',
+                            '#f39c12'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+        
+        // 获取活跃任务
+        async function fetchActiveTasks() {
+            try {
+                const response = await fetch('/api/tasks');
+                const data = await response.json();
+                
+                // 过滤活跃任务（运行中和等待中）
+                const activeTasks = data.tasks.filter(task => 
+                    task.status === 'running' || task.status === 'pending'
+                );
+                
+                // 更新活跃任务计数
+                document.getElementById('active-tasks-count').textContent = activeTasks.length;
+                
+                // 更新任务容器
+                const container = document.getElementById('active-tasks-container');
+                
+                if (activeTasks.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center text-muted py-5">
+                            <i class="fa fa-info-circle fa-2x mb-2"></i>
+                            <p>暂无活跃任务</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = activeTasks.map(task => `
+                        <div class="task-item">
+                            <div class="task-info">
+                                <div class="task-symbol">${task.symbol} (${task.interval})</div>
+                                <div class="task-meta">
+                                    来源: ${task.source} | 已运行: ${formatDuration(task.created_at)}
+                                </div>
+                            </div>
+                            <div class="task-progress">
+                                <div class="progress">
+                                    <div class="progress-bar" style="width: ${task.progress}%">
+                                        ${task.progress}%
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="task-status ${task.status}">
+                                ${getStatusLabel(task.status)}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                
+                return data.tasks;
+            } catch (error) {
+                console.error('获取任务失败:', error);
+                return [];
+            }
+        }
+        
+        // 获取最近完成的任务
+        async function fetchRecentCompletedTasks() {
+            try {
+                const response = await fetch('/api/tasks');
+                const data = await response.json();
+                
+                // 过滤完成的任务并按时间排序
+                const completedTasks = data.tasks
+                    .filter(task => task.status === 'completed')
+                    .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
+                    .slice(0, 5); // 只显示最近5个
+                
+                // 更新任务容器
+                const container = document.getElementById('recent-tasks-container');
+                
+                if (completedTasks.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center text-muted py-5">
+                            <i class="fa fa-info-circle fa-2x mb-2"></i>
+                            <p>暂无完成的任务</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = completedTasks.map(task => `
+                        <div class="task-item">
+                            <div class="task-info">
+                                <div class="task-symbol">${task.symbol} (${task.interval})</div>
+                                <div class="task-meta">
+                                    来源: ${task.source} | 完成时间: ${formatDateTime(task.updated_at)}
+                                </div>
+                            </div>
+                            <div class="task-status completed">
+                                已完成
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('获取完成任务失败:', error);
+            }
+        }
+        
+        // 获取统计数据
+        async function fetchStats() {
+            try {
+                const response = await fetch('/api/tasks');
+                const data = await response.json();
+                
+                // 计算统计数据
+                const totalTasks = data.tasks.length;
+                const runningTasks = data.tasks.filter(task => task.status === 'running').length;
+                const completedTasks = data.tasks.filter(task => task.status === 'completed').length;
+                
+                // 更新统计卡片
+                document.getElementById('total-tasks').textContent = totalTasks;
+                document.getElementById('running-tasks').textContent = runningTasks;
+                document.getElementById('completed-tasks').textContent = completedTasks;
+                
+                // 更新任务状态分布图表
+                if (taskStatusChart) {
+                    const pendingTasks = data.tasks.filter(task => task.status === 'pending').length;
+                    const failedTasks = data.tasks.filter(task => task.status === 'failed').length;
+                    
+                    taskStatusChart.data.datasets[0].data = [runningTasks, completedTasks, failedTasks, pendingTasks];
+                    taskStatusChart.update();
+                }
+                
+                // 获取可用交易对数量
+                try {
+                    const pairsResponse = await fetch('/api/symbols');
+                    const pairsData = await pairsResponse.json();
+                    document.getElementById('available-pairs').textContent = pairsData.symbols.length;
+                } catch (pairsError) {
+                    console.error('获取交易对失败:', pairsError);
+                }
+            } catch (error) {
+                console.error('获取统计数据失败:', error);
+            }
+        }
+        
+        // 格式化持续时间
+        function formatDuration(timestamp) {
+            const now = new Date();
+            const taskTime = new Date(timestamp);
+            const diff = now - taskTime;
+            
+            const seconds = Math.floor(diff / 1000);
+            
+            if (seconds < 60) {
+                return `${seconds}秒`;
+            }
+            
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) {
+                return `${minutes}分钟`;
+            }
+            
+            const hours = Math.floor(minutes / 60);
+            return `${hours}小时`;
+        }
+        
+        // 格式化日期时间
+        function formatDateTime(timestamp) {
+            return new Date(timestamp).toLocaleString();
+        }
+        
+        // 获取状态标签
+        function getStatusLabel(status) {
+            const labels = {
+                'running': '运行中',
+                'completed': '已完成',
+                'failed': '失败',
+                'pending': '等待中',
+                'canceled': '已取消'
+            };
+            return labels[status] || status;
+        }
+        
+        // 模拟加载任务趋势数据
+        function loadTaskTrendData() {
+            // 模拟数据 - 实际应该从API获取
+            const days = 7;
+            const labels = [];
+            const completedData = [];
+            const failedData = [];
+            
+            for (let i = days - 1; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                labels.push(date.toLocaleDateString());
+                completedData.push(Math.floor(Math.random() * 10) + 1);
+                failedData.push(Math.floor(Math.random() * 3));
+            }
+            
+            taskTrendChart.data.labels = labels;
+            taskTrendChart.data.datasets[0].data = completedData;
+            taskTrendChart.data.datasets[1].data = failedData;
+            taskTrendChart.update();
+        }
+        
+        // 更新快速采集天数选项
+        function updateQuickDaysOptions() {
+            const interval = document.getElementById('quick-interval').value;
+            const daysSelect = document.getElementById('quick-days');
+            daysSelect.innerHTML = '';
+            
+            let options;
+            if (interval === '1d') {
+                // 日线数据显示30-50天选项
+                options = [30, 35, 40, 45, 50];
+                daysSelect.value = 40; // 默认40天
+            } else {
+                // 小时数据显示2-5天选项
+                options = [2, 3, 4, 5];
+                daysSelect.value = 3; // 默认3天
+            }
+            
+            options.forEach(day => {
+                const option = document.createElement('option');
+                option.value = day;
+                option.textContent = `${day}天`;
+                daysSelect.appendChild(option);
+            });
+        }
+        
+        // 统一消息提示系统
+        function showMessage(type, message, duration = 5000) {
+            const container = document.getElementById('message-container');
+            
+            // 创建消息元素
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message-item alert alert-${type} d-flex justify-content-between align-items-center`;
+            messageDiv.role = 'alert';
+            
+            // 设置消息内容
+            messageDiv.innerHTML = `
+                <span>${message}</span>
+                <button type="button" class="message-close ml-2" aria-label="关闭">
+                    <i class="fa fa-times"></i>
+                </button>
+            `;
+            
+            // 添加到容器
+            container.appendChild(messageDiv);
+            
+            // 关闭按钮事件
+            messageDiv.querySelector('.message-close').addEventListener('click', () => {
+                removeMessage(messageDiv);
+            });
+            
+            // 自动关闭
+            if (duration > 0) {
+                setTimeout(() => {
+                    removeMessage(messageDiv);
+                }, duration);
+            }
+        }
+        
+        function removeMessage(messageDiv) {
+            messageDiv.classList.add('fade-out');
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.parentNode.removeChild(messageDiv);
+                }
+            }, 300);
+        }
+        
+        // 开始快速采集
+        async function startQuickCollection() {
+            const symbol = document.getElementById('quick-symbol').value;
+            const interval = document.getElementById('quick-interval').value;
+            const days = parseInt(document.getElementById('quick-days').value);
+            
+            // 计算开始时间
+            const endTime = new Date().toISOString();
+            const startTime = new Date();
+            startTime.setDate(startTime.getDate() - days);
+            const startTimeIso = startTime.toISOString();
+            
+            // 显示加载状态
+            const btn = document.getElementById('quick-collect-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 采集ing...';
+            
+            try {
+                // 发送采集请求
+                const response = await fetch('/api/collect', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        symbol: symbol,
+                        interval: interval,
+                        start_time: startTimeIso,
+                        end_time: endTime,
+                        limit: days * (interval === '1d' ? 1 : 24) // 根据时间周期计算数据点数量
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    showMessage('danger', `错误: ${data.error}`);
+                } else {
+                    showMessage('success', `采集任务已开始！任务ID: ${data.task_id.substring(0, 8)}...`);
+                    // 刷新任务列表
+                    await fetchActiveTasks();
+                    
+                    // 跳转到任务页面
+                    window.location.href = `/tasks?task_id=${data.task_id}`;
+                }
+            } catch (error) {
+                console.error('采集任务创建失败:', error);
+                showMessage('danger', '采集任务创建失败，请稍后重试');
+            } finally {
+                // 恢复按钮状态
+                btn.disabled = false;
+                btn.innerHTML = '开始采集';
+            }
+        }
+        
+        // 开始增量采集
+        async function startIncrementalCollection() {
+            const symbol = document.getElementById('quick-symbol').value;
+            const interval = document.getElementById('quick-interval').value;
+            
+            // 显示加载状态
+            const btn = document.getElementById('incremental-collect-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 增量ing...';
+            
+            try {
+                // 发送增量采集请求
+                const response = await fetch('/api/incremental_collect', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        symbol: symbol,
+                        interval: interval
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    showMessage('danger', `错误: ${data.error}`);
+                } else {
+                    showMessage('success', `增量采集任务已开始！任务ID: ${data.task_id.substring(0, 8)}...`);
+                    // 刷新任务列表
+                    await fetchActiveTasks();
+                    
+                    // 跳转到任务页面
+                    window.location.href = `/tasks?task_id=${data.task_id}`;
+                }
+            } catch (error) {
+                console.error('增量采集任务创建失败:', error);
+                showMessage('danger', '增量采集任务创建失败，请稍后重试');
+            } finally {
+                // 恢复按钮状态
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa fa-plus-circle"></i> 增量采集';
+            }
+        }
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 初始化图表
+            initCharts();
+            
+            // 加载模拟趋势数据
+            loadTaskTrendData();
+            
+            // 初始化快速采集选项
+            updateQuickDaysOptions();
+            
+            // 绑定按钮事件
+            document.getElementById('quick-collect-btn').addEventListener('click', startQuickCollection);
+            document.getElementById('incremental-collect-btn').addEventListener('click', startIncrementalCollection);
+            document.getElementById('batch-collect-btn').addEventListener('click', function() {
+                window.location.href = '/tasks?mode=batch';
+            });
+            
+            // 获取统计数据
+            await fetchStats();
+            
+            // 获取活跃任务
+            await fetchActiveTasks();
+            
+            // 获取最近完成的任务
+            await fetchRecentCompletedTasks();
+            
+            // 设置定时刷新（每10秒）
+            setInterval(async () => {
+                await fetchStats();
+                await fetchActiveTasks();
+                await fetchRecentCompletedTasks();
+            }, 10000);
+        });
+        
+        // 监听时间范围变化
+        document.getElementById('task-trend-period').addEventListener('change', (e) => {
+            // 这里应该根据选择的时间范围重新加载数据
+            loadTaskTrendData();
+        });
+    </script>
+</body>
+</html>

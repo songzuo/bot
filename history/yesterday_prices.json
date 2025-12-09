@@ -1,0 +1,14 @@
+{
+  "BTC/USDT": {
+    "yesterday": "2025-11-13",
+    "lowest_price": 72500.0,
+    "source": "模拟数据源",
+    "timestamp": "2025-11-14 19:43:36"
+  },
+  "ETH/USDT": {
+    "yesterday": "2025-11-13",
+    "lowest_price": 3650.0,
+    "source": "模拟数据源",
+    "timestamp": "2025-11-14 19:43:36"
+  }
+}

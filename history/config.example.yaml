@@ -1,0 +1,235 @@
+# 加密货币交易数据管理系统配置示例
+
+# 基本配置
+project:
+  name: "crypto-data-system"
+  version: "1.0.0"
+  debug: false
+
+# 数据库配置
+database:
+  type: "sqlite"  # 可选: sqlite, postgresql, mysql
+  path: "./data/crypto_data.db"  # SQLite 路径
+  # 对于其他数据库类型，请使用以下配置：
+  # host: "localhost"
+  # port: 5432
+  # user: "username"
+  # password: "password"
+  # dbname: "crypto_data"
+  pool_size: 10
+  connection_timeout: 30
+
+# 缓存配置
+cache:
+  enabled: true
+  type: "memory"  # 可选: memory, redis
+  # Redis 配置（如启用）
+  # redis:
+  #   host: "localhost"
+  #   port: 6379
+  #   db: 0
+  #   password: ""
+  ttl: 300  # 缓存过期时间（秒）
+
+# 日志配置
+logging:
+  level: "INFO"  # 可选: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  file: "./logs/app.log"
+  rotation: "daily"  # 可选: daily, weekly, monthly
+  max_size: 100  # 单个日志文件最大大小（MB）
+  backup_count: 7  # 保留的日志文件数量
+
+# API 服务器配置
+api:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins: ["*"]  # 跨域配置
+  rate_limit: 100  # 每分钟请求限制
+  jwt_secret: "your_jwt_secret_key_here"
+  jwt_expiration: 3600  # JWT 过期时间（秒）
+
+# Web 界面配置
+web:
+  enabled: true
+  debug: false
+  reload: false
+
+# ========== 数据源配置 ==========
+
+# 交易所数据源配置
+exchanges:
+  # Binance 交易所配置
+  binance:
+    apiKey: "your_api_key"  # 替换为实际API密钥
+    secret: "your_api_secret"  # 替换为实际密钥
+    enableRateLimit: true  # 启用速率限制
+    options:
+      defaultType: spot  # 默认市场类型
+    rateLimitRequests: 1200  # 每分钟请求限制
+    rateLimitPeriod: 60  # 速率限制周期（秒）
+    retries: 3  # 失败重试次数
+    timeout: 10  # 请求超时（秒）
+
+  # Coinbase Pro 交易所配置
+  coinbasepro:
+    apiKey: "your_api_key"  # 替换为实际API密钥
+    secret: "your_api_secret"  # 替换为实际密钥
+    password: "your_api_passphrase"  # 替换为实际密码
+    enableRateLimit: true
+    options: {}
+    retries: 3
+    timeout: 15
+
+  # Kraken 交易所配置
+  kraken:
+    apiKey: "your_api_key"  # 替换为实际API密钥
+    secret: "your_api_secret"  # 替换为实际密钥
+    enableRateLimit: true
+    options: {}
+    retries: 3
+    timeout: 15
+
+  # FTX 交易所配置（仅使用公共API）
+  ftx:
+    # 可以只使用公共API，无需API密钥
+    # apiKey: "your_api_key"
+    # secret: "your_api_secret"
+    enableRateLimit: true
+    options: {}
+    retries: 3
+    timeout: 15
+
+# 聚合平台数据源配置
+aggregators:
+  # CryptoCompare 聚合平台配置
+  cryptocompare:
+    apiKey: "your_api_key"  # 替换为实际API密钥
+    timeout: 10  # 请求超时（秒）
+    retry_count: 3  # 失败重试次数
+    retry_delay: 2  # 重试间隔（秒）
+    max_connections: 5  # 最大并发连接数
+    rate_limit: 100  # 每分钟请求限制
+
+  # CoinMarketCap 聚合平台配置
+  coinmarketcap:
+    apiKey: "your_api_key"  # 替换为实际API密钥
+    timeout: 10
+    retry_count: 3
+    retry_delay: 2
+    max_connections: 5
+    plan_tier: "basic"  # API计划等级
+
+  # Messari 聚合平台配置
+  messari:
+    apiKey: "your_api_key"  # 可选，公开API限制更严格
+    timeout: 15
+    retry_count: 3
+    retry_delay: 2
+    max_connections: 3
+
+# 网页抓取数据源配置
+scrapers:
+  # CoinGecko 网页抓取配置
+  coingecko:
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+    timeout: 15  # 请求超时（秒）
+    retry_count: 3  # 失败重试次数
+    rate_limit_delay: 2  # 请求间隔（秒）
+    proxy: null  # 代理配置，格式：http://user:pass@host:port
+    max_connections: 2  # 最大并发连接数
+    cache_duration: 300  # 缓存时间（秒）
+
+  # CoinMarketCap 网页抓取配置
+  coinmarketcap:
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+    timeout: 15
+    retry_count: 3
+    rate_limit_delay: 2
+    proxy: null
+    max_connections: 2
+    cache_duration: 300
+
+# ========== 数据源管理配置 ==========
+
+# 数据源优先级配置
+source_priorities:
+  # OHLCV 数据优先级
+  ohlcv:
+    - exchanges:binance  # 首选：Binance交易所
+    - aggregators:cryptocompare  # 次选：CryptoCompare聚合平台
+    - exchanges:coinbasepro  # 备选：Coinbase Pro交易所
+    - exchanges:kraken  # 备选：Kraken交易所
+    - scrapers:coingecko  # 最后备选：CoinGecko网页抓取
+  
+  # 交易历史数据优先级
+  trades:
+    - exchanges:binance  # 首选：Binance交易所
+    - exchanges:coinbasepro  # 次选：Coinbase Pro交易所
+    - exchanges:kraken  # 备选：Kraken交易所
+    - aggregators:cryptocompare  # 备选：CryptoCompare聚合平台
+    - scrapers:coingecko  # 最后备选：CoinGecko网页抓取
+  
+  # 市场列表数据优先级
+  markets:
+    - exchanges:binance  # 首选：Binance交易所
+    - aggregators:cryptocompare  # 次选：CryptoCompare聚合平台
+    - aggregators:coinmarketcap  # 备选：CoinMarketCap聚合平台
+    - exchanges:coinbasepro  # 备选：Coinbase Pro交易所
+    - exchanges:kraken  # 备选：Kraken交易所
+
+# 故障转移配置
+source_failover:
+  strategy: "priority"  # 故障转移策略：priority（基于优先级）、round_robin（轮询）、load_balance（负载均衡）
+  health_check_interval: 60  # 健康检查间隔（秒）
+  degraded_threshold: 20  # 性能下降阈值（%）
+  retry_timeout: 5  # 重试超时（秒）
+  consecutive_failures: 3  # 连续失败次数阈值
+  recovery_timeout: 300  # 从故障恢复时间窗口（秒）
+  max_failover_depth: 3  # 最大故障转移深度
+
+# 数据获取配置
+data_fetch:
+  default_timeframe: "1h"  # 默认时间周期
+  max_retries: 3  # 最大重试次数
+  retry_delay: 2  # 重试间隔（秒）
+  request_timeout: 10  # 请求超时（秒）
+  cache_enabled: true  # 启用缓存
+  cache_ttl: 300  # 缓存过期时间（秒）
+  batch_size: 5000  # 批量处理大小
+
+# 告警配置
+alerts:
+  enabled: true
+  email:
+    enabled: false
+    smtp_server: "smtp.example.com"
+    smtp_port: 587
+    smtp_user: "your_email@example.com"
+    smtp_password: "your_email_password"
+    recipients: ["admin@example.com"]
+  slack:
+    enabled: false
+    webhook_url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+    channel: "#alerts"
+  telegram:
+    enabled: false
+    bot_token: "your_telegram_bot_token"
+    chat_id: "your_chat_id"
+
+# 告警规则
+alert_rules:
+  - source_health_change: true  # 数据源健康状态变化告警
+    source_unhealthy: true  # 数据源不健康告警
+    source_degraded: true  # 数据源性能下降告警
+    failover_activated: true  # 故障转移激活告警
+    request_timeout: true  # 请求超时告警
+    api_limit_exceeded: true  # API限制超告警
+    data_quality_issues: true  # 数据质量问题告警
+
+# 注意事项：
+# 1. 请根据实际情况替换示例中的API密钥
+# 2. 建议至少为每种数据类型配置2-3个备用数据源
+# 3. 对于重要的交易策略，推荐使用交易所API作为主要数据源
+# 4. 确保设置适当的速率限制，避免被API提供者封禁
+# 5. 网页抓取可能违反目标网站的使用条款，请谨慎使用
+# 6. 复制此文件并重命名为 config.yaml 开始使用

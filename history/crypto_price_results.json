@@ -1,0 +1,30 @@
+{
+  "BTC/USDT": {
+    "current_price": {
+      "price": 95905.47,
+      "sources": [
+        "CryptoCompare"
+      ],
+      "all_prices": [
+        95905.47
+      ],
+      "price_range": "$95905.47-$95905.47",
+      "timestamp": "2025-11-14T20:03:33.453977"
+    },
+    "two_days_ago_high": null
+  },
+  "ETH/USDT": {
+    "current_price": {
+      "price": 3128.9,
+      "sources": [
+        "CryptoCompare"
+      ],
+      "all_prices": [
+        3128.9
+      ],
+      "price_range": "$3128.90-$3128.90",
+      "timestamp": "2025-11-14T20:11:39.290385"
+    },
+    "two_days_ago_high": null
+  }
+}

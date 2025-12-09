@@ -1,0 +1,50 @@
+{
+  "BTC/USDT": {
+    "symbol": "BTC/USDT",
+    "date": "2025-11-13",
+    "consensus_low_price": 95828.39666666667,
+    "min_price": 95711.0,
+    "max_price": 96039.0,
+    "source_count": 3,
+    "source_results": {
+      "coingecko": {
+        "price": 96039.0,
+        "timestamp": "2025-11-14T19:46:54.625419"
+      },
+      "binance": {
+        "price": 95711.0,
+        "timestamp": "2025-11-14T19:46:57.757793"
+      },
+      "cryptocompare": {
+        "price": 95735.19,
+        "timestamp": "2025-11-14T19:47:01.275074"
+      }
+    },
+    "timestamp": "2025-11-14T19:47:02.282751",
+    "success": true
+  },
+  "ETH/USDT": {
+    "symbol": "ETH/USDT",
+    "date": "2025-11-13",
+    "consensus_low_price": 3113.2666666666664,
+    "min_price": 3104.66,
+    "max_price": 3123.74,
+    "source_count": 3,
+    "source_results": {
+      "coingecko": {
+        "price": 3123.74,
+        "timestamp": "2025-11-14T19:47:06.468528"
+      },
+      "binance": {
+        "price": 3104.66,
+        "timestamp": "2025-11-14T19:47:08.705431"
+      },
+      "cryptocompare": {
+        "price": 3111.4,
+        "timestamp": "2025-11-14T19:47:11.005635"
+      }
+    },
+    "timestamp": "2025-11-14T19:47:12.017232",
+    "success": true
+  }
+}

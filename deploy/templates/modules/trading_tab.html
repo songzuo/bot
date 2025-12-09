@@ -1,0 +1,92 @@
+<div id="trading" class="tab-content active">
+    <div class="section">
+        <h2>🔧 交易控制面板</h2>
+        <div class="api-links">
+            {% if not stats['is_trading_running'] %}
+            <button class="btn btn-success" onclick="startTrading()">🚀 启动智能交易</button>
+            {% else %}
+            <button class="btn btn-danger" onclick="stopTrading()">⏹️ 停止交易</button>
+            {% endif %}
+            <button class="btn btn-warning" onclick="emergencyClose()">🚨 紧急平仓</button>
+            <button class="btn" onclick="refreshData()">🔄 刷新数据</button>
+            <button class="btn" onclick="setStrategyMode('conservative')">🛡️ 保守模式</button>
+            <button class="btn" onclick="setStrategyMode('moderate')">⚖️ 中等模式</button>
+            <button class="btn" onclick="setStrategyMode('aggressive')">⚡ 激进模式</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📊 当前仓位</h2>
+        {% if positions %}
+        <table>
+            <thead>
+                <tr>
+                    <th>交易对</th>
+                    <th>方向</th>
+                    <th>数量</th>
+                    <th>开仓价</th>
+                    <th>当前价</th>
+                    <th>杠杆</th>
+                    <th>未实现盈亏</th>
+                    <th>保证金</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pos in positions %}
+                <tr>
+                    <td><strong>{{ pos['symbol'] }}</strong></td>
+                    <td>{{ '做多' if pos['side'] == 'long' else '做空' }}</td>
+                    <td>{{ "%.4f"|format(pos['size']) }}</td>
+                    <td>${{ "%.4f"|format(pos['entry_price']) }}</td>
+                    <td>${{ "%.4f"|format(pos['current_price']) }}</td>
+                    <td>{{ "%.1f"|format(pos['leverage']) }}x</td>
+                    <td class="{{ 'pnl-positive' if pos['unrealized_pnl'] >= 0 else 'pnl-negative' }}">
+                        ${{ "%.2f"|format(pos['unrealized_pnl']) }}
+                    </td>
+                    <td>${{ "%.2f"|format(pos['margin_used']) }}</td>
+                    <td><button class="btn btn-danger" onclick="closePosition('{{ pos['symbol'] }}')">平仓</button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="text-align: center; color: #999; padding: 40px;">暂无开仓仓位</p>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h2>📈 实时监控状态</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0;">
+            <div style="background: #e8f5e8; padding: 15px; border-radius: 8px; text-align: center;">
+                <h4 style="color: #4CAF50; margin: 0 0 10px 0;">系统状态</h4>
+                <div style="font-size: 18px; font-weight: bold;">
+                    {% if stats['is_trading_running'] %}
+                        🟢 运行中
+                    {% else %}
+                        🔴 已停止
+                    {% endif %}
+                </div>
+            </div>
+            <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; text-align: center;">
+                <h4 style="color: #2196F3; margin: 0 0 10px 0;">活跃策略</h4>
+                <div style="font-size: 16px; font-weight: bold;">{{ stats['strategy_mode'].title() }}</div>
+                <div style="font-size: 14px; color: #666;">最大杠杆: {{ stats['max_leverage'] }}x</div>
+            </div>
+            <div style="background: #fff3e0; padding: 15px; border-radius: 8px; text-align: center;">
+                <h4 style="color: #FF9800; margin: 0 0 10px 0;">监控对数</h4>
+                <div style="font-size: 16px; font-weight: bold;">{{ stats['active_pairs'] }} 个</div>
+                <div style="font-size: 14px; color: #666;">实时监控中</div>
+            </div>
+        </div>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <h4 style="color: #667eea; margin: 0 0 10px 0;">💡 使用提示</h4>
+            <ul style="margin: 0; padding-left: 20px; color: #666;">
+                <li>点击"交易流水"标签查看完整的交易历史记录</li>
+                <li>支持分页加载和筛选功能</li>
+                <li>实时显示账户余额和盈亏状况</li>
+            </ul>
+        </div>
+    </div>
+</div>

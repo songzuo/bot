@@ -1,0 +1,19 @@
+{
+  "timestamp": "2025-11-14T19:04:06.406844",
+  "btc": {
+    "historical": null,
+    "current": {
+      "symbol": "BTC/USDT",
+      "current_price": 96702,
+      "source": "CoinGecko API"
+    }
+  },
+  "eth": {
+    "historical": null,
+    "current": {
+      "symbol": "ETH/USDT",
+      "current_price": 3173.81,
+      "source": "CoinGecko API"
+    }
+  }
+}

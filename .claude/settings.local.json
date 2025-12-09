@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(python:*)",
+      "Bash(timeout:*)",
+      "Bash(nul)",
+      "Bash(curl:*)",
+      "Bash(taskkill:*)",
+      "Bash(NUL)",
+      "Bash(ping:*)",
+      "Bash(/dev/null)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

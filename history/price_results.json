@@ -1,0 +1,17 @@
+{
+  "timestamp": "2025-11-14T19:02:07.178025",
+  "btc": {
+    "symbol": "BTC/USDT",
+    "error": "无法从任何数据源获取 ohlcv 数据: BTC/USDT",
+    "lowest_price": null,
+    "current_price": null,
+    "current_price_error": "无法从任何数据源获取 ohlcv 数据: BTC/USDT"
+  },
+  "eth": {
+    "symbol": "ETH/USDT",
+    "error": "无法从任何数据源获取 ohlcv 数据: ETH/USDT",
+    "lowest_price": null,
+    "current_price": null,
+    "current_price_error": "无法从任何数据源获取 ohlcv 数据: ETH/USDT"
+  }
+}

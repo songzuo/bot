@@ -1,0 +1,52 @@
+[
+  {
+    "url": "http://103.149.162.194:80",
+    "ip": "103.149.162.194",
+    "port": 80,
+    "protocol": "http",
+    "source": "static_test",
+    "last_used": 0,
+    "success_count": 0,
+    "failure_count": 0
+  },
+  {
+    "url": "http://103.149.162.195:80",
+    "ip": "103.149.162.195",
+    "port": 80,
+    "protocol": "http",
+    "source": "static_test",
+    "last_used": 0,
+    "success_count": 0,
+    "failure_count": 0
+  },
+  {
+    "url": "http://103.149.162.196:80",
+    "ip": "103.149.162.196",
+    "port": 80,
+    "protocol": "http",
+    "source": "static_test",
+    "last_used": 0,
+    "success_count": 0,
+    "failure_count": 0
+  },
+  {
+    "url": "http://103.149.162.197:80",
+    "ip": "103.149.162.197",
+    "port": 80,
+    "protocol": "http",
+    "source": "static_test",
+    "last_used": 0,
+    "success_count": 0,
+    "failure_count": 0
+  },
+  {
+    "url": "http://103.149.162.198:80",
+    "ip": "103.149.162.198",
+    "port": 80,
+    "protocol": "http",
+    "source": "static_test",
+    "last_used": 0,
+    "success_count": 0,
+    "failure_count": 0
+  }
+]

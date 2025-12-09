@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Freqtrade 智能交易系统 - 完整版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+        .card:hover { transform: translateY(-5px); }
+        .card h3 {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+        .card .value {
+            font-size: 2.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .section {
+            margin: 40px 0;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        th {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        tr:hover { background-color: #f5f5f5; }
+        .price-up { color: #4CAF50; font-weight: bold; }
+        .price-down { color: #f44336; font-weight: bold; }
+        .pnl-positive { color: #4CAF50; }
+        .pnl-negative { color: #f44336; }
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+            transition: background 0.3s ease;
+        }
+        .btn:hover { background: #5568d3; }
+        .btn-danger { background: #f44336; }
+        .btn-danger:hover { background: #da190b; }
+        .btn-success { background: #4CAF50; }
+        .btn-success:hover { background: #45a049; }
+        .btn-warning { background: #FF9800; }
+        .btn-warning:hover { background: #F57C00; }
+        .api-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .log-container {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 8px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .strategy-config {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 2px solid #667eea;
+        }
+        .strategy-config h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .config-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .config-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .config-item label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .config-item input, .config-item select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        .status-running { background: #4CAF50; }
+        .status-stopped { background: #f44336; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            color: #666;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 10000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .notification.show {
+            transform: translateX(0);
+        }
+        .notification-success { background: #28a745; }
+        .notification-error { background: #dc3545; }
+        .notification-warning { background: #ffc107; color: #212529; }
+        .notification-info { background: #17a2b8; }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+        }
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            background: #f8f9fa;
+            border: none;
+            margin-right: 5px;
+            border-radius: 8px 8px 0 0;
+            transition: background 0.3s;
+        }
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Timestamp: 2025-11-04 06:10:00 - Force refresh -->
+        <!-- 🔥 TEST_MARKER: render_template_string已生效 🔥 -->
+        <h1>🤖 Freqtrade 智能交易系统 - 完整版 <small style="font-size: 14px; color: #999;">(修复版 v2.1)</small></h1>
+
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>账户余额</h3>
+                <div class="value" id="homepage-account-balance">${{ "%.2f"|format(stats['account_balance']) }}</div>
+                <small>总资产</small>
+            </div>
+            <div class="card">
+                <h3>可用余额</h3>
+                <div class="value" id="homepage-available-balance">${{ "%.2f"|format(stats['available_balance']) }}</div>
+                <small>可交易资金</small>
+            </div>
+            <div class="card">
+                <h3>已用保证金</h3>
+                <div class="value" id="homepage-margin-used">${{ "%.2f"|format(stats['margin_used']) }}</div>
+                <small>仓位占用</small>
+            </div>
+            <div class="card">
+                <h3>总盈亏</h3>
+                <div class="value {{ 'pnl-positive' if stats['total_pnl'] >= 0 else 'pnl-negative' }}" id="homepage-total-pnl">
+                    ${{ "%.2f"|format(stats['total_pnl']) }}
+                </div>
+                <small>已实现+未实现</small>
+            </div>
+            <div class="card">
+                <h3>未实现盈亏</h3>
+                <div class="value {{ 'pnl-positive' if stats['unrealized_pnl'] >= 0 else 'pnl-negative' }}" id="homepage-unrealized-pnl">
+                    ${{ "%.2f"|format(stats['unrealized_pnl']) }}
+                </div>
+                <small>浮动盈亏</small>
+            </div>
+            <div class="card">
+                <h3>交易状态</h3>
+                <div class="value">
+                    <span class="status-indicator {{ 'status-running' if stats['is_trading_running'] else 'status-stopped' }}"></span>
+                    {{ '运行中' if stats['is_trading_running'] else '已停止' }}
+                </div>
+                <small>{{ '24小时自动' if stats['is_trading_running'] else '点击启动' }}</small>
+            </div>
+            <div class="card">
+                <h3>策略模式</h3>
+                <div class="value">{{ stats['strategy_mode'].title() }}</div>
+                <small>杠杆: 1x-{{ stats['max_leverage'] }}x</small>
+            </div>
+            <div class="card">
+                <h3>活跃仓位</h3>
+                <div class="value">{{ stats['open_positions'] }}</div>
+                <small>当前持仓数</small>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="trading">📊 交易监控</button>
+            <button class="tab" data-tab="strategy">🧠 策略管理</button>
+            <button class="tab" data-tab="market">📈 市场数据</button>
+            <button class="tab" data-tab="transactions">📜 交易流水</button>
+            <button class="tab" data-tab="funds">💰 资金管理</button>
+            <button class="tab" data-tab="protections">🛡️ 保护机制</button>
+            <button class="tab" data-tab="metrics">📐 数据指标</button>
+            <button class="tab" data-tab="tools">🔧 工具模块</button>
+            <button class="tab" data-tab="logs">📝 系统日志</button>
+        </div>
+
+<script>
+    // 全局变量
+    let accountBalance = parseFloat("{{ "%.2f"|format(stats['account_balance']) }}");
+
+    // 显示通知的函数
+    function showNotification(message, type = 'info') {
+        // 创建通知元素
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.textContent = message;
+        
+        // 设置样式
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            z-index: 10000;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        `;
+        
+        // 根据类型设置背景色
+        if (type === 'success') {
+            notification.style.backgroundColor = '#4CAF50';
+        } else if (type === 'error') {
+            notification.style.backgroundColor = '#f44336';
+        } else if (type === 'warning') {
+            notification.style.backgroundColor = '#ff9800';
+        } else {
+            notification.style.backgroundColor = '#2196F3';
+        }
+        
+        // 添加到页面
+        document.body.appendChild(notification);
+        
+        // 显示动画
+        setTimeout(() => {
+            notification.style.opacity = '1';
+            notification.style.transform = 'translateY(0)';
+        }, 10);
+        
+        // 自动消失
+        setTimeout(() => {
+            notification.style.opacity = '0';
+            notification.style.transform = 'translateY(-20px)';
+            setTimeout(() => {
+                document.body.removeChild(notification);
+            }, 300);
+        }, 3000);
+    }
+
+    // 动态获取最新账户余额的函数 - 支持所有页面
+    function updateAccountBalance() {
+        return fetch('/api/v1/account/balance')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 更新全局变量（供交易流水使用）
+                    accountBalance = parseFloat(data.data.account_balance);
+
+                    // 更新首页余额显示
+                    updateHomepageBalance(data.data);
+
+                    // 更新资金管理页面余额显示
+                    updateFundsPageBalance(data.data);
+
+                    return accountBalance;
+                }
+            })
+            .catch(error => {
+                console.error('获取账户余额失败:', error);
+                return accountBalance; // 返回当前值
+            });
+    }
+
+    // 更新首页余额显示
+    function updateHomepageBalance(balance) {
+        // 更新首页各个余额字段
+        const fields = {
+            'homepage-account-balance': balance.account_balance,
+            'homepage-available-balance': balance.available_balance,
+            'homepage-margin-used': balance.margin_used,
+            'homepage-unrealized-pnl': balance.total_unrealized_pnl
+        };
+
+        // 计算总盈亏（已实现+未实现）
+        const totalPnl = balance.total_realized_pnl + balance.total_unrealized_pnl;
+        fields['homepage-total-pnl'] = totalPnl;
+
+        // 更新每个字段
+        for (const [id, value] of Object.entries(fields)) {
+            const element = document.getElementById(id);
+            if (element) {
+                const formattedValue = value.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+                // 处理盈亏字段的颜色
+                if (id.includes('pnl')) {
+                    element.className = `value ${value >= 0 ? 'pnl-positive' : 'pnl-negative'}`;
+                }
+
+                element.textContent = `$${formattedValue}`;
+            }
+        }
+    }
+
+    // 更新资金管理页面余额显示 - 使用统一数据源
+    function updateFundsPageBalance(balance) {
+        const totalBalanceEl = document.getElementById('fund-total-balance');
+        const availableBalanceEl = document.getElementById('fund-available-balance');
+
+        // 使用API返回的正确字段名
+        if (totalBalanceEl) {
+            totalBalanceEl.textContent = `$${balance.account_balance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        }
+        if (availableBalanceEl) {
+            // 注意：available_balance可能是负数（使用了保证金），直接显示
+            const available = balance.available_balance;
+            const formatted = available.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            availableBalanceEl.textContent = `$${formatted}`;
+            availableBalanceEl.style.color = available < 0 ? '#f44336' : '#4CAF50';
+        }
+    }
+
+    // 手动刷新资金管理页面
+    function refreshFundsPage() {
+        showNotification('🔄 正在刷新资金数据...', 'info');
+        updateAccountBalance().then(() => {
+            loadFundTransactions();
+            showNotification('✅ 资金数据已刷新', 'success');
+        });
+    }
+
+    // 加载资金变动记录
+    function loadFundTransactions() {
+        console.log('加载资金变动记录...');
+        
+        fetch('/api/v1/account/transactions?limit=100')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const transactions = data.data.transactions;
+                    const tbody = document.getElementById('fund-transactions-tbody');
+                    
+                    if (transactions.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px; color: #999;">暂无资金变动记录</td></tr>';
+                        return;
+                    }
+                    
+                    tbody.innerHTML = '';
+                    
+                    transactions.forEach(tx => {
+                        const row = document.createElement('tr');
+                        const time = new Date(tx.timestamp * 1000).toLocaleString('zh-CN');
+                        const typeClass = tx.type === 'deposit' ? 'color: #4caf50; font-weight: bold;' : 'color: #f44336; font-weight: bold;';
+                        
+                        row.innerHTML = `
+                            <td>${time}</td>
+                            <td style="${typeClass}">${tx.type_text}</td>
+                            <td style="${typeClass}">$${tx.amount.toFixed(2)}</td>
+                            <td>$${tx.balance_before.toFixed(2)}</td>
+                            <td>$${tx.balance_after.toFixed(2)}</td>
+                            <td>${tx.note || '-'}</td>
+                            <td>✅ ${tx.status}</td>
+                        `;
+                        
+                        tbody.appendChild(row);
+                    });
+
+                    // 不在这里更新余额，由 updateAccountBalance 统一处理
+                    // 注意：loadFundTransactions 使用 /api/v1/account/transactions API
+                    // 而余额更新使用 /api/v1/account/balance API
+
+                } else {
+                    console.error('加载资金变动记录失败:', data.error);
+                }
+            })
+            .catch(error => {
+                console.error('加载资金变动记录失败:', error);
+            });
+    }
+
+    // 处理入金
+    function handleDeposit() {
+        const amountInput = document.getElementById('deposit-amount');
+        const noteInput = document.getElementById('deposit-note');
+        
+        const amount = parseFloat(amountInput.value);
+        const note = noteInput.value || '';
+        
+        if (!amount || amount <= 0) {
+            alert('请输入有效的入金金额！');
+            amountInput.focus();
+            return;
+        }
+        
+        console.log('提交入金请求:', { amount, note });
+        
+        fetch('/api/v1/account/deposit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                amount: amount,
+                note: note
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`✅ ${data.message}`);
+                amountInput.value = '';
+                noteInput.value = '';
+                loadFundTransactions();
+
+                // 关键修复：入金成功后刷新所有余额显示
+                updateAccountBalance().then(() => {
+                    showNotification('🎉 余额已更新', 'success');
+                });
+            } else {
+                alert(`❌ 入金失败: ${data.error}`);
+            }
+        })
+        .catch(error => {
+            console.error('入金请求失败:', error);
+            alert('❌ 入金请求失败，请稍后重试');
+        });
+    }
+
+    // 处理出金
+    function handleWithdraw() {
+        const amountInput = document.getElementById('withdraw-amount');
+        const noteInput = document.getElementById('withdraw-note');
+        
+        const amount = parseFloat(amountInput.value);
+        const note = noteInput.value || '';
+        
+        if (!amount || amount <= 0) {
+            alert('请输入有效的出金金额！');
+            amountInput.focus();
+            return;
+        }
+        
+        // 确认出金操作
+        if (!confirm(`确认出金 $${amount.toFixed(2)}？`)) {
+            return;
+        }
+        
+        console.log('提交出金请求:', { amount, note });
+        
+        fetch('/api/v1/account/withdraw', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                amount: amount,
+                note: note
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`✅ ${data.message}`);
+                amountInput.value = '';
+                noteInput.value = '';
+                loadFundTransactions();
+
+                // 关键修复：出金成功后刷新所有余额显示
+                updateAccountBalance().then(() => {
+                    showNotification('🎉 余额已更新', 'success');
+                });
+            } else {
+                alert(`❌ 出金失败: ${data.error}`);
+            }
+        })
+        .catch(error => {
+            console.error('出金请求失败:', error);
+            alert('❌ 出金请求失败，请稍后重试');
+        });
+    }
+    
+    // 交易控制相关函数
+    
+    // 启动智能交易
+    function startTrading() {
+        showNotification('🚀 正在启动智能交易...', 'info');
+        
+        fetch('/api/v1/trading/start', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('✅ 智能交易已启动', 'success');
+                // 刷新页面以更新按钮状态
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showNotification(`❌ 启动失败: ${data.error}`, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('启动交易失败:', error);
+            showNotification('❌ 启动交易失败，请稍后重试', 'error');
+        });
+    }
+    
+    // 停止交易
+    function stopTrading() {
+        if (!confirm('确认停止智能交易吗？')) {
+            return;
+        }
+        
+        showNotification('⏹️ 正在停止交易...', 'info');
+        
+        fetch('/api/v1/trading/stop', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('✅ 交易已停止', 'success');
+                // 刷新页面以更新按钮状态
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showNotification(`❌ 停止失败: ${data.error}`, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('停止交易失败:', error);
+            showNotification('❌ 停止交易失败，请稍后重试', 'error');
+        });
+    }
+    
+    // 紧急平仓
+    function emergencyClose() {
+        if (!confirm('⚠️ 确认执行紧急平仓？这将平掉所有当前仓位！')) {
+            return;
+        }
+        
+        showNotification('🚨 正在执行紧急平仓...', 'warning');
+        
+        fetch('/api/v1/trading/emergency-close', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('✅ 紧急平仓完成', 'success');
+                // 刷新页面以更新仓位信息
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                showNotification(`❌ 平仓失败: ${data.error}`, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('紧急平仓失败:', error);
+            showNotification('❌ 紧急平仓失败，请稍后重试', 'error');
+        });
+    }
+    
+    // 刷新数据
+    function refreshData() {
+        showNotification('🔄 正在刷新数据...', 'info');
+        
+        // 刷新账户余额
+        updateAccountBalance().then(() => {
+            // 如果当前在资金管理页面，刷新资金变动记录
+            const activeTab = document.querySelector('.tab.active');
+            if (activeTab && activeTab.getAttribute('data-tab') === 'funds') {
+                loadFundTransactions();
+            }
+            
+            showNotification('✅ 数据已刷新', 'success');
+        });
+    }
+    
+    // 设置策略模式
+    function setStrategyMode(mode) {
+        const modeNames = {
+            'conservative': '保守模式',
+            'moderate': '中等模式',
+            'aggressive': '激进模式'
+        };
+        
+        if (!modeNames[mode]) {
+            showNotification('❌ 无效的策略模式', 'error');
+            return;
+        }
+        
+        if (!confirm(`确认切换到 ${modeNames[mode]} 吗？`)) {
+            return;
+        }
+        
+        showNotification(`⚙️ 正在切换到 ${modeNames[mode]}...`, 'info');
+        
+        fetch('/api/v1/strategy/mode', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                mode: mode
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification(`✅ 已切换到 ${modeNames[mode]}`, 'success');
+                // 刷新页面以更新策略模式显示
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showNotification(`❌ 切换失败: ${data.error}`, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('切换策略模式失败:', error);
+            showNotification('❌ 切换策略模式失败，请稍后重试', 'error');
+        });
+    }
+    
+    // 平仓特定仓位
+    function closePosition(symbol) {
+        if (!confirm(`确认平掉 ${symbol} 的仓位吗？`)) {
+            return;
+        }
+        
+        showNotification(`🔄 正在平掉 ${symbol} 的仓位...`, 'info');
+        
+        fetch(`/api/v1/positions/close/${symbol}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification(`✅ ${symbol} 仓位已平`, 'success');
+                // 刷新页面以更新仓位信息
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                showNotification(`❌ 平仓失败: ${data.error}`, 'error');
+            }
+        })
+        .catch(error => {
+            console.error(`平仓 ${symbol} 失败:`, error);
+            showNotification('❌ 平仓失败，请稍后重试', 'error');
+        });
+    }
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        // 初始化标签页切换功能
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                // 获取目标tab内容ID
+                const targetTab = this.getAttribute('data-tab');
+                
+                // 隐藏所有内容
+                const tabContents = document.querySelectorAll('[id$="-content"]');
+                tabContents.forEach(content => {
+                    content.style.display = 'none';
+                });
+                
+                // 显示选中的内容
+                const targetContent = document.getElementById(`${targetTab}-content`);
+                if (targetContent) {
+                    targetContent.style.display = 'block';
+                }
+                
+                // 更新活跃标签样式
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // 如果切换到资金管理tab，自动加载数据
+                if (targetTab === 'funds') {
+                    refreshFundsPage();
+                }
+            });
+        });
+        
+        // 默认选中第一个标签
+        if (tabs.length > 0) {
+            tabs[0].click();
+        }
+    });
+</script>

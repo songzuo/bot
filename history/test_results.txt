@@ -1,0 +1,27 @@
+==== 测试API功能 ====
+
+1. 测试获取可用交易对:
+获取可用交易对响应: 200
+交易对数量: N/A
+获取可用交易对出错: slice(None, 5, None)
+
+2. 测试创建数据采集任务:
+创建任务响应: 202
+响应内容: {'message': '数据采集任务已启动', 'queue_position': 0, 'status': 'running', 'task_id': 'fetch_20251115184916_-9166185894949820164'}
+
+3. 测试获取任务状态 (任务ID: fetch_20251115184916_-9166185894949820164):
+获取任务状态响应: 200
+响应内容: {'current_pair': 'BTC/USDT', 'params': {'end_date': '2024-01-02T00:00:00Z', 'pairs': ['BTC/USDT'], 'start_date': '2024-01-01T00:00:00Z', 'timeframe': '1h', 'update_mode': 'full'}, 'progress': 100, 'started_at': '2025-11-15T18:49:16.365427', 'status': 'processing', 'task_id': 'fetch_20251115184916_-9166185894949820164'}
+
+等待数据采集任务完成...
+
+4. 再次检查任务状态 (任务ID: fetch_20251115184916_-9166185894949820164):
+获取任务状态响应: 200
+响应内容: {'current_pair': 'BTC/USDT', 'params': {'end_date': '2024-01-02T00:00:00Z', 'pairs': ['BTC/USDT'], 'start_date': '2024-01-01T00:00:00Z', 'timeframe': '1h', 'update_mode': 'full'}, 'progress': 100, 'started_at': '2025-11-15T18:49:16.365427', 'status': 'processing', 'task_id': 'fetch_20251115184916_-9166185894949820164'}
+
+5. 测试获取历史数据:
+获取历史数据响应: 200
+数据长度: N/A
+获取历史数据出错: slice(None, 2, None)
+
+==== API测试完成 ====

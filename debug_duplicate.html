@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>调试重复问题</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .debug-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+        .debug-log { background: #f5f5f5; padding: 10px; margin: 10px 0; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background: #f2f2f2; }
+        .duplicate { background: #ffdddd; }
+        .normal { background: #ddffdd; }
+    </style>
+</head>
+<body>
+    <h1>调试交易流水重复问题</h1>
+
+    <div class="debug-section">
+        <h3>1. 检查HTML中是否有服务器端渲染的交易数据</h3>
+        <div id="server-rendered-check">
+            正在检查...
+        </div>
+    </div>
+
+    <div class="debug-section">
+        <h3>2. 检查JavaScript是否重复调用</h3>
+        <button onclick="debugLoadTransactions()">测试加载交易数据</button>
+        <div id="js-calls-log" class="debug-log">
+            JavaScript调用日志将显示在这里...
+        </div>
+    </div>
+
+    <div class="debug-section">
+        <h3>3. 交易数据显示</h3>
+        <table id="debug-table">
+            <thead>
+                <tr>
+                    <th>序号</th>
+                    <th>时间</th>
+                    <th>操作</th>
+                    <th>交易对</th>
+                    <th>数据来源</th>
+                </tr>
+            </thead>
+            <tbody id="debug-tbody">
+                <!-- 数据将显示在这里 -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        let callCount = 0;
+        let loadedData = [];
+
+        function log(message) {
+            const logDiv = document.getElementById('js-calls-log');
+            const time = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `<div>[${time}] ${message}</div>`;
+            console.log(message);
+        }
+
+        function checkServerRendered() {
+            const checkDiv = document.getElementById('server-rendered-check');
+            const tbody = document.getElementById('debug-tbody');
+
+            // 检查页面加载时是否有交易数据
+            const existingRows = tbody.querySelectorAll('tr');
+
+            if (existingRows.length > 0) {
+                checkDiv.innerHTML = `<span class="duplicate">发现服务器端渲染的数据：${existingRows.length} 条记录</span>`;
+                log(`⚠️ 发现服务器端预渲染的数据：${existingRows.length} 条`);
+
+                // 标记现有数据
+                existingRows.forEach((row, index) => {
+                    const cells = row.cells;
+                    if (cells.length >= 4) {
+                        const dataSourceCell = document.createElement('td');
+                        dataSourceCell.textContent = '服务器端渲染';
+                        dataSourceCell.style.background = '#ffdddd';
+                        row.appendChild(dataSourceCell);
+                        row.className = 'duplicate';
+                    }
+                });
+            } else {
+                checkDiv.innerHTML = '<span class="normal">未发现服务器端渲染的数据</span>';
+                log('✅ 未发现服务器端预渲染数据');
+            }
+        }
+
+        function debugLoadTransactions() {
+            callCount++;
+            log(`🔍 第${callCount}次调用加载交易数据...`);
+
+            // 模拟API调用
+            fetch('/api/v1/trading/history?page=1&limit=5')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.data.history.length > 0) {
+                        log(`📊 API返回 ${data.data.history.length} 条交易记录`);
+
+                        const tbody = document.getElementById('debug-tbody');
+
+                        data.data.history.forEach((trade, index) => {
+                            const row = document.createElement('tr');
+                            const actionText = trade.action === 'open_position' ? '开仓' : '平仓';
+                            const timestamp = new Date(trade.timestamp * 1000).toLocaleString('zh-CN');
+
+                            row.innerHTML = `
+                                <td>${callCount}-${index + 1}</td>
+                                <td>${timestamp}</td>
+                                <td>${actionText}</td>
+                                <td>${trade.symbol}</td>
+                                <td style="background: #ddffdd;">JavaScript调用 ${callCount}</td>
+                            `;
+                            row.className = 'normal';
+                            tbody.appendChild(row);
+                        });
+
+                        log(`✅ 第${callCount}次数据加载完成`);
+                    } else {
+                        log('❌ API未返回数据或失败');
+                    }
+                })
+                .catch(error => {
+                    log(`❌ API调用失败: ${error.message}`);
+                });
+        }
+
+        // 页面加载时检查
+        window.onload = function() {
+            log('🚀 页面加载完成，开始检查...');
+            checkServerRendered();
+
+            // 检查是否有自动加载
+            setTimeout(() => {
+                const currentRows = document.getElementById('debug-tbody').querySelectorAll('tr');
+                if (currentRows.length === 0) {
+                    log('ℹ️ 未检测到自动加载，手动测试...');
+                }
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

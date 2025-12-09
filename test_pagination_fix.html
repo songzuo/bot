@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>测试分页修复</title>
+    <style>
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        button { padding: 10px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>交易流水分页测试</h1>
+
+    <div>
+        <button id="transactions-load-btn" onclick="loadTransactionsPage(1)">🔄 刷新交易流水</button>
+        <span id="transactions-count">加载中...</span>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>时间</th>
+                <th>操作</th>
+                <th>交易对</th>
+                <th>方向</th>
+                <th>数量</th>
+                <th>价格</th>
+            </tr>
+        </thead>
+        <tbody id="transactions-tbody">
+            <tr><td colspan="6" style="text-align: center;">点击刷新按钮开始加载...</td></tr>
+        </tbody>
+    </table>
+
+    <script>
+        let transactionsPage = 1;
+        let totalTransactions = 0;
+
+        // 模拟API数据
+        function mockApiCall(page, limit) {
+            const allData = [];
+            for (let i = 0; i < 50; i++) {
+                allData.push({
+                    timestamp: Date.now() / 1000 - (50-i) * 3600,
+                    action: i % 2 === 0 ? 'open_position' : 'close_position',
+                    symbol: 'BTC/USDT',
+                    side: i % 3 === 0 ? 'long' : 'short',
+                    size: 0.01,
+                    price: 50000 + i,
+                    fee: 5.0,
+                    pnl: i * 10 if i % 2 === 1 else 0
+                });
+            }
+
+            const totalTrades = allData.length;
+            const totalPages = Math.ceil(totalTrades / limit);
+            const offset = (page - 1) * limit;
+            const startIdx = Math.max(0, totalTrades - offset - limit);
+            const endIdx = Math.max(0, totalTrades - offset);
+            const history = allData.slice(startIdx, endIdx);
+
+            return Promise.resolve({
+                success: true,
+                data: {
+                    history: history,
+                    pagination: {
+                        page: page,
+                        limit: limit,
+                        total_trades: totalTrades,
+                        total_pages: totalPages,
+                        has_next: page < totalPages,
+                        has_prev: page > 1
+                    }
+                }
+            });
+        }
+
+        // 加载交易流水页面
+        function loadTransactionsPage(page = 1) {
+            const btn = document.getElementById('transactions-load-btn');
+            const tbody = document.getElementById('transactions-tbody');
+            const countElement = document.getElementById('transactions-count');
+
+            // 如果是刷新操作（点击按钮），总是从第一页开始
+            if (btn && btn.textContent && btn.textContent.includes('刷新')) {
+                page = 1;
+                tbody.innerHTML = '';  // 清空所有数据重新开始
+            }
+
+            // 如果是第一页，清空现有数据
+            if (page === 1) {
+                tbody.innerHTML = '';
+            }
+
+            btn.disabled = true;
+            btn.textContent = '⏳ 加载中...';
+
+            mockApiCall(page, 10).then(data => {
+                if (data.success) {
+                    const history = data.data.history;
+                    totalTransactions = data.data.pagination.total_trades;
+
+                    // 更新计数
+                    countElement.textContent = `总计 ${totalTransactions} 笔交易`;
+
+                    if (history.length > 0) {
+                        // 艹！先移除已存在的"加载更多"按钮，避免重复！
+                        const existingLoadMoreRows = tbody.querySelectorAll('tr');
+                        existingLoadMoreRows.forEach(row => {
+                            if (row.querySelector('button[onclick*="loadTransactionsPage"]')) {
+                                row.remove();
+                            }
+                        });
+
+                        // 添加新数据
+                        history.forEach(trade => {
+                            const row = document.createElement('tr');
+                            const actionText = trade.action === 'open_position' ? '开仓' : '平仓';
+                            const sideText = trade.side === 'long' ? '做多' : '做空';
+                            const timestamp = new Date(trade.timestamp * 1000).toLocaleString('zh-CN');
+
+                            row.innerHTML = `
+                                <td>${timestamp}</td>
+                                <td>${actionText}</td>
+                                <td>${trade.symbol}</td>
+                                <td>${sideText}</td>
+                                <td>${parseFloat(trade.size).toFixed(4)}</td>
+                                <td>$${parseFloat(trade.price).toFixed(2)}</td>
+                            `;
+                            tbody.appendChild(row);
+                        });
+
+                        // 如果还有更多数据，添加"加载更多"按钮
+                        if (data.data.pagination.has_next) {
+                            const loadMoreRow = document.createElement('tr');
+                            loadMoreRow.innerHTML = `
+                                <td colspan="6" style="text-align: center; padding: 15px;">
+                                    <button class="btn" onclick="loadTransactionsPage(${page + 1})">📜 加载更多交易记录</button>
+                                </td>
+                            `;
+                            tbody.appendChild(loadMoreRow);
+                        }
+                    } else {
+                        if (page === 1) {
+                            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px; color: #999;">暂无交易记录</td></tr>';
+                        }
+                    }
+
+                    btn.textContent = '🔄 刷新交易流水';
+                    btn.disabled = false;
+                } else {
+                    throw new Error(data.error || '加载失败');
+                }
+            }).catch(error => {
+                console.error('加载交易流水失败:', error);
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 40px; color: #f44336;">❌ 加载失败: ${error.message}</td></tr>`;
+                btn.textContent = '🔄 重新加载';
+                btn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>

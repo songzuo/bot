@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统设置 - 历史数据采集系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>系统设置</h1>
+            <nav>
+                <ul>
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/dashboard">仪表盘</a></li>
+                    <li><a href="/data">历史数据</a></li>
+                    <li><a href="/sources">数据源</a></li>
+                    <li><a href="/tasks">任务管理</a></li>
+                    <li><a href="/settings" class="active">设置</a></li>
+                </ul>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="settings-section">
+                <h2>系统配置</h2>
+                <div class="loading" id="loading">正在加载配置...</div>
+                <form id="settings-form" class="hidden">
+                    <tabset id="settings-tabs">
+                        <tab-panel id="tab-general" label="基本设置" class="active">
+                            <div class="form-group">
+                                <label for="api-host">API主机地址</label>
+                                <input type="text" id="api-host" name="api.host" placeholder="0.0.0.0">
+                            </div>
+                            <div class="form-group">
+                                <label for="api-port">API端口</label>
+                                <input type="number" id="api-port" name="api.port" min="1" max="65535">
+                            </div>
+                            <div class="form-group">
+                                <label for="web-host">Web服务主机地址</label>
+                                <input type="text" id="web-host" name="web.host" placeholder="0.0.0.0">
+                            </div>
+                            <div class="form-group">
+                                <label for="web-port">Web服务端口</label>
+                                <input type="number" id="web-port" name="web.port" min="1" max="65535">
+                            </div>
+                            <div class="form-group">
+                                <label for="debug-mode">调试模式</label>
+                                <input type="checkbox" id="debug-mode" name="debug">
+                            </div>
+                        </tab-panel>
+                        <
+                        <tab-panel id="tab-data" label="数据采集设置">
+                            <div class="form-group">
+                                <label for="default-exchange">默认交易所</label>
+                                <select id="default-exchange" name="data_collection.default_exchange">
+                                    <option value="binance">Binance</option>
+                                    <option value="kucoin">KuCoin</option>
+                                    <option value="gateio">Gate.io</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="max-workers">最大工作线程数</label>
+                                <input type="number" id="max-workers" name="data_collection.max_workers" min="1" max="32">
+                                <small class="help-text">控制并发采集的数据线程数，值越大采集越快但系统负载越高</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="batch-size">批处理大小</label>
+                                <input type="number" id="batch-size" name="data_collection.batch_size" min="1" max="1000">
+                                <small class="help-text">每次处理的数据批次大小</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="retry-count">失败重试次数</label>
+                                <input type="number" id="retry-count" name="data_collection.retry_count" min="0" max="10">
+                            </div>
+                            <div class="form-group">
+                                <label for="timeout">请求超时时间（秒）</label>
+                                <input type="number" id="timeout" name="data_collection.timeout" min="1" max="120">
+                            </div>
+                        </tab-panel>
+                        <
+                        <tab-panel id="tab-validation" label="数据验证设置">
+                            <div class="form-group">
+                                <label for="validation-threshold">价格偏差阈值（0-1）>
+                                <input type="number" id="validation-threshold" name="data_validation.validation_threshold" min="0" max="1" step="0.01">
+                                <small class="help-text">价格偏差超过此阈值将被标记为异常</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="min-data-points">最小数据点数量</label>
+                                <input type="number" id="min-data-points" name="data_validation.min_data_points" min="10" max="10000">
+                            </div>
+                            <div class="form-group">
+                                <label for="max-gap-seconds">最大时间间隔（秒）>
+                                <input type="number" id="max-gap-seconds" name="data_validation.max_gap_seconds" min="60" max="86400">
+                                <small class="help-text">数据点之间允许的最大时间间隔</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="max-price-jump">价格跳跃阈值（0-1）>
+                                <input type="number" id="max-price-jump" name="data_validation.max_price_jump_percent" min="0" max="1" step="0.01">
+                                <small class="help-text">连续两个数据点之间允许的最大价格变化百分比</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="min-volume">最小成交量阈值</label>
+                                <input type="number" id="min-volume" name="data_validation.min_volume" min="0" step="0.0001">
+                                <small class="help-text">低于此成交量的数据将被过滤</small>
+                            </div>
+                        </tab-panel>
+                        <
+                        <tab-panel id="tab-currencies" label="交易对设置">
+                            <div class="form-group">
+                                <label>默认交易对（可多选）</label>
+                                <div id="currency-selector" class="currency-selector">
+                                    <!-- 交易对选择器将通过JavaScript动态生成 -->
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="add-currency">添加交易对</label>
+                                <div class="add-currency-row">
+                                    <input type="text" id="add-currency" placeholder="BTC/USDT" class="currency-input">
+                                    <button type="button" id="add-currency-btn" class="btn btn-small">添加</button>
+                                </div>
+                            </div>
+                            <div class="selected-currencies">
+                                <h4>已选交易对（将用于自动采集）</h4>
+                                <div id="selected-currencies-list" class="currencies-list">
+                                    <!-- 已选交易对将通过JavaScript动态生成 -->
+                                </div>
+                            </div>
+                        </tab-panel>
+                    </tabset>
+                    <
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">保存配置</button>
+                        <button type="button" id="reset-btn" class="btn">重置</button>
+                        <button type="button" id="restore-defaults-btn" class="btn">恢复默认值</button>
+                    </div>
+                </form>
+                <div id="save-success" class="alert success hidden">配置保存成功！</div>
+                <div id="save-error" class="alert error hidden">配置保存失败！</span>
+            </section>
+            <
+            <section class="system-info">
+                <h2>系统信息</h2>
+                <div class="info-cards">
+                    <div class="info-card">
+                        <h4>版本信息</h4>
+                        <p id="version-info">1.0.0</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>运行时间</h4>
+                        <p id="uptime-info">计算中...</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>数据目录</h4>
+                        <p id="data-dir-info">--</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>已采集交易对</h4>
+                        <p id="collected-pairs-info">计算中...</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>&copy; 2024 历史数据采集系统 - 版本 1.0.0</p>
+        </footer>
+    </div>
+    <
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const loadingElement = document.getElementById('loading');
+            const settingsForm = document.getElementById('settings-form');
+            const saveSuccessAlert = document.getElementById('save-success');
+            const saveErrorAlert = document.getElementById('save-error');
+            const resetBtn = document.getElementById('reset-btn');
+            const restoreDefaultsBtn = document.getElementById('restore-defaults-btn');
+            const addCurrencyBtn = document.getElementById('add-currency-btn');
+            const addCurrencyInput = document.getElementById('add-currency');
+            const selectedCurrenciesList = document.getElementById('selected-currencies-list');
+            
+            // 当前配置数据
+            let currentConfig = {};
+            // 已选交易对
+            let selectedCurrencies = [];
+            
+            // 加载系统配置
+            function loadConfig() {
+                fetch('/api/config')
+                    .then(response => response.json())
+                    .then(config => {
+                        currentConfig = config;
+                        
+                        // 填充表单字段
+                        document.getElementById('api-host').value = config.api?.host || '0.0.0.0';
+                        document.getElementById('api-port').value = config.api?.port || 8081;
+                        document.getElementById('web-host').value = config.web?.host || '0.0.0.0';
+                        document.getElementById('web-port').value = config.web?.port || 8080;
+                        document.getElementById('debug-mode').checked = config.base?.debug || false;
+                        
+                        document.getElementById('default-exchange').value = config.data_collection?.default_exchange || 'binance';
+                        document.getElementById('max-workers').value = config.data_collection?.max_workers || 4;
+                        document.getElementById('batch-size').value = config.data_collection?.batch_size || 100;
+                        document.getElementById('retry-count').value = config.data_collection?.retry_count || 3;
+                        document.getElementById('timeout').value = config.data_collection?.timeout || 30;
+                        
+                        document.getElementById('validation-threshold').value = config.data_validation?.validation_threshold || 0.05;
+                        document.getElementById('min-data-points').value = config.data_validation?.min_data_points || 100;
+                        document.getElementById('max-gap-seconds').value = config.data_validation?.max_gap_seconds || 3600;
+                        document.getElementById('max-price-jump').value = config.data_validation?.max_price_jump_percent || 0.2;
+                        document.getElementById('min-volume').value = config.data_validation?.min_volume || 0;
+                        
+                        // 加载已选交易对
+                        if (config.data_collection?.supported_pairs) {
+                            selectedCurrencies = config.data_collection.supported_pairs;
+                            renderSelectedCurrencies();
+                        }
+                        
+                        // 显示表单，隐藏加载提示
+                        loadingElement.classList.add('hidden');
+                        settingsForm.classList.remove('hidden');
+                        
+                        // 加载系统信息
+                        loadSystemInfo();
+                    })
+                    .catch(error => {
+                        console.error('加载配置失败:', error);
+                        loadingElement.textContent = '加载配置失败，请刷新页面重试';
+                    });
+            }
+            
+            // 加载系统信息
+            function loadSystemInfo() {
+                fetch('/api/status')
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('version-info').textContent = data.version || '未知';
+                        
+                        // 计算运行时间
+                        if (data.timestamp) {
+                            const startTime = new Date(data.timestamp);
+                            updateUptime(startTime);
+                            setInterval(() => updateUptime(startTime), 1000);
+                        }
+                    })
+                    .catch(error => console.error('加载系统信息失败:', error));
+                
+                // 获取数据目录信息
+                document.getElementById('data-dir-info').textContent = currentConfig.data_collection?.data_dir || '未知';
+                
+                // 获取已采集交易对数量
+                fetch('/api/symbols')
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('collected-pairs-info').textContent = data.symbols?.length || 0;
+                        // 加载交易对到下拉框
+                        loadCurrenciesToSelector(data.symbols || []);
+                    })
+                    .catch(error => console.error('获取交易对数量失败:', error));
+            }
+            
+            // 加载交易对到下拉框
+            function loadCurrenciesToSelector(symbols) {
+                const currencySelector = document.getElementById('currency-selector');
+                currencySelector.innerHTML = '';
+                
+                if (symbols.length === 0) {
+                    currencySelector.innerHTML = '<div class="no-data">暂无可用交易对</div>';
+                    return;
+                }
+                
+                // 创建搜索框
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.placeholder = '搜索交易对...';
+                searchInput.className = 'currency-search';
+                currencySelector.appendChild(searchInput);
+                
+                // 创建交易对容器
+                const symbolsContainer = document.createElement('div');
+                symbolsContainer.className = 'symbols-container';
+                currencySelector.appendChild(symbolsContainer);
+                
+                // 添加交易对选项
+                symbols.forEach(symbol => {
+                    const symbolItem = document.createElement('div');
+                    symbolItem.className = 'symbol-item';
+                    symbolItem.textContent = symbol;
+                    
+                    // 添加点击事件，点击时添加到已选交易对
+                    symbolItem.addEventListener('click', function() {
+                        if (!selectedCurrencies.includes(symbol)) {
+                            selectedCurrencies.push(symbol);
+                            renderSelectedCurrencies();
+                        }
+                    });
+                    
+                    symbolsContainer.appendChild(symbolItem);
+                });
+                
+                // 添加搜索功能
+                searchInput.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase();
+                    const symbolItems = symbolsContainer.querySelectorAll('.symbol-item');
+                    
+                    symbolItems.forEach(item => {
+                        const symbolName = item.textContent.toLowerCase();
+                        item.style.display = symbolName.includes(searchTerm) ? 'block' : 'none';
+                    });
+                });
+            }
+            
+            // 更新运行时间
+            function updateUptime(startTime) {
+                const now = new Date();
+                const uptimeMs = now - startTime;
+                const uptimeSecs = Math.floor(uptimeMs / 1000);
+                const days = Math.floor(uptimeSecs / 86400);
+                const hours = Math.floor((uptimeSecs % 86400) / 3600);
+                const minutes = Math.floor((uptimeSecs % 3600) / 60);
+                const seconds = uptimeSecs % 60;
+                
+                let uptimeStr = '';
+                if (days > 0) uptimeStr += `${days}天 `;
+                uptimeStr += `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                document.getElementById('uptime-info').textContent = uptimeStr;
+            }
+            
+            // 渲染已选交易对
+            function renderSelectedCurrencies() {
+                selectedCurrenciesList.innerHTML = '';
+                
+                if (selectedCurrencies.length === 0) {
+                    selectedCurrenciesList.innerHTML = '<div class="currency-item empty">暂无已选交易对</div>';
+                    return;
+                }
+                
+                selectedCurrencies.forEach(currency => {
+                    const currencyItem = document.createElement('div');
+                    currencyItem.className = 'currency-item';
+                    currencyItem.innerHTML = `
+                        <span class="currency-name">${currency}</span>
+                        <button type="button" class="remove-currency-btn" data-currency="${currency}">×</button>
+                    `;
+                    selectedCurrenciesList.appendChild(currencyItem);
+                });
+                
+                // 添加移除按钮事件监听
+                document.querySelectorAll('.remove-currency-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const currency = this.getAttribute('data-currency');
+                        removeCurrency(currency);
+                    });
+                });
+            }
+            
+            // 添加交易对
+            function addCurrency() {
+                const currency = addCurrencyInput.value.trim().toUpperCase();
+                
+                if (!currency) {
+                    alert('请输入交易对');
+                    return;
+                }
+                
+                if (selectedCurrencies.includes(currency)) {
+                    alert('该交易对已存在');
+                    return;
+                }
+                
+                selectedCurrencies.push(currency);
+                renderSelectedCurrencies();
+                addCurrencyInput.value = '';
+            }
+            
+            // 移除交易对
+            function removeCurrency(currency) {
+                const index = selectedCurrencies.indexOf(currency);
+                if (index >= 0) {
+                    selectedCurrencies.splice(index, 1);
+                    renderSelectedCurrencies();
+                }
+            }
+            
+            // 提交表单
+            settingsForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // 构建配置对象
+                const config = {
+                    api: {
+                        host: document.getElementById('api-host').value,
+                        port: parseInt(document.getElementById('api-port').value),
+                        thread_pool_size: parseInt(currentConfig.api?.thread_pool_size || 4)
+                    },
+                    web: {
+                        host: document.getElementById('web-host').value,
+                        port: parseInt(document.getElementById('web-port').value)
+                    },
+                    base: {
+                        debug: document.getElementById('debug-mode').checked
+                    },
+                    data_collection: {
+                        default_exchange: document.getElementById('default-exchange').value,
+                        max_workers: parseInt(document.getElementById('max-workers').value),
+                        batch_size: parseInt(document.getElementById('batch-size').value),
+                        retry_count: parseInt(document.getElementById('retry-count').value),
+                        timeout: parseInt(document.getElementById('timeout').value),
+                        supported_pairs: selectedCurrencies
+                    },
+                    data_validation: {
+                        validation_threshold: parseFloat(document.getElementById('validation-threshold').value),
+                        min_data_points: parseInt(document.getElementById('min-data-points').value),
+                        max_gap_seconds: parseInt(document.getElementById('max-gap-seconds').value),
+                        max_price_jump_percent: parseFloat(document.getElementById('max-price-jump').value),
+                        min_volume: parseFloat(document.getElementById('min-volume').value)
+                    }
+                };
+                
+                // 显示加载状态
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.disabled = true;
+                submitBtn.textContent = '保存中...';
+                
+                // 隐藏之前的提示
+                saveSuccessAlert.classList.add('hidden');
+                saveErrorAlert.classList.add('hidden');
+                
+                // 发送配置更新请求
+                fetch('/api/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(config)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalText;
+                    
+                    if (data.status === 'success') {
+                        // 显示成功提示
+                        saveSuccessAlert.classList.remove('hidden');
+                        setTimeout(() => saveSuccessAlert.classList.add('hidden'), 3000);
+                    } else {
+                        // 显示错误提示
+                        saveErrorAlert.textContent = '配置保存失败: ' + (data.error || '未知错误');
+                        saveErrorAlert.classList.remove('hidden');
+                    }
+                })
+                .catch(error => {
+                    console.error('保存配置失败:', error);
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalText;
+                    saveErrorAlert.textContent = '配置保存失败: 网络错误';
+                    saveErrorAlert.classList.remove('hidden');
+                });
+            });
+            
+            // 重置表单
+            resetBtn.addEventListener('click', function() {
+                if (confirm('确定要重置所有设置吗？未保存的更改将会丢失。')) {
+                    loadConfig();
+                }
+            });
+            
+            // 恢复默认值
+            restoreDefaultsBtn.addEventListener('click', function() {
+                if (confirm('确定要恢复默认设置吗？这将会覆盖所有自定义配置。')) {
+                    // 重置为默认值
+                    document.getElementById('api-host').value = '0.0.0.0';
+                    document.getElementById('api-port').value = 8081;
+                    document.getElementById('web-host').value = '0.0.0.0';
+                    document.getElementById('web-port').value = 8080;
+                    document.getElementById('debug-mode').checked = false;
+                    
+                    document.getElementById('default-exchange').value = 'binance';
+                    document.getElementById('max-workers').value = 4;
+                    document.getElementById('batch-size').value = 100;
+                    document.getElementById('retry-count').value = 3;
+                    document.getElementById('timeout').value = 30;
+                    
+                    document.getElementById('validation-threshold').value = 0.05;
+                    document.getElementById('min-data-points').value = 100;
+                    document.getElementById('max-gap-seconds').value = 3600;
+                    document.getElementById('max-price-jump').value = 0.2;
+                    document.getElementById('min-volume').value = 0;
+                    
+                    // 清空已选交易对
+                    selectedCurrencies = [];
+                    renderSelectedCurrencies();
+                }
+            });
+            
+            // 添加交易对按钮事件
+            addCurrencyBtn.addEventListener('click', addCurrency);
+            addCurrencyInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addCurrency();
+                }
+            });
+            
+            // 初始化标签页功能
+            initTabs();
+            
+            // 初始化页面
+            loadConfig();
+        });
+        
+        // 初始化标签页功能
+        function initTabs() {
+            const tabPanels = document.querySelectorAll('tab-panel');
+            const tabLabels = [];
+            
+            // 创建标签页导航
+            const tabNav = document.createElement('div');
+            tabNav.className = 'tab-nav';
+            
+            // 为每个标签页创建导航按钮
+            tabPanels.forEach((panel, index) => {
+                const label = panel.getAttribute('label');
+                const tabBtn = document.createElement('button');
+                tabBtn.className = 'tab-btn' + (panel.classList.contains('active') ? ' active' : '');
+                tabBtn.textContent = label;
+                tabBtn.dataset.tabId = panel.id;
+                
+                tabBtn.addEventListener('click', function() {
+                    // 移除所有活跃状态
+                    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                    document.querySelectorAll('tab-panel').forEach(p => p.classList.remove('active'));
+                    
+                    // 添加当前活跃状态
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tabId).classList.add('active');
+                });
+                
+                tabNav.appendChild(tabBtn);
+                tabLabels.push(tabBtn);
+            });
+            
+            // 将导航添加到标签组之前
+            if (tabPanels.length > 0) {
+                tabPanels[0].parentNode.insertBefore(tabNav, tabPanels[0]);
+            }
+            
+            // 默认显示第一个标签页
+            tabPanels.forEach(panel => {
+                if (!panel.classList.contains('active')) {
+                    panel.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

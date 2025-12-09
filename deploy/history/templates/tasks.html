@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务管理 - 历史数据采集系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>任务管理</h1>
+            <nav>
+                <ul>
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/dashboard">仪表盘</a></li>
+                    <li><a href="/data">历史数据</a></li>
+                    <li><a href="/sources">数据源</a></li>
+                    <li><a href="/tasks" class="active">任务管理</a></li>
+                    <li><a href="/settings">设置</a></li>
+                </ul>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="task-creator">
+                <h2>创建数据采集任务</h2>
+                <form id="task-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="symbol">交易对*</label>
+                            <select id="symbol" required>
+                                <option value="">请选择交易对</option>
+                                <!-- 交易对将通过JavaScript动态填充 -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="interval">数据粒度*</label>
+                            <select id="interval" required>
+                                <option value="1m">1分钟 (高精度)</option>
+                                <option value="5m">5分钟</option>
+                                <option value="15m">15分钟</option>
+                                <option value="30m">30分钟</option>
+                                <option value="1h">1小时 (默认)</option>
+                                <option value="4h">4小时</option>
+                                <option value="1d">1天</option>
+                                <option value="1w">1周</option>
+                                <option value="1M">1月</option>
+                            </select>
+                            <small class="form-text text-muted">选择数据采集的时间粒度，粒度越小数据越详细但文件越大</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="source">数据源</label>
+                            <select id="source">
+                                <option value="auto">自动选择最佳数据源</option>
+                                <!-- 数据源将通过JavaScript动态填充 -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>采集模式:</label>
+                            <div class="radio-group">
+                                <input type="radio" id="full-collect" name="collect-mode" value="full" checked>
+                                <label for="full-collect">完整采集 (覆盖现有数据)</label>
+                                <input type="radio" id="incremental-collect" name="collect-mode" value="incremental">
+                                <label for="incremental-collect">增量采集 (添加新数据)</label>
+                                <input type="radio" id="supplement-collect" name="collect-mode" value="supplement">
+                                <label for="supplement-collect">补充采集 (补充缺失数据)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">开始采集</button>
+                </form>
+            </section>
+            <
+            <section class="task-list">
+                <h2>任务列表</h2>
+                <div class="loading" id="loading">正在加载任务...</div>
+                <div id="tasks-container" class="hidden">
+                    <div class="filters">
+                        <input type="text" id="search-task" placeholder="搜索任务...">
+                        <select id="task-status">
+                            <option value="all">所有状态>
+                            <option value="running">运行中</option>
+                            <option value="completed">已完成</option>
+                            <option value="failed">失败</option>
+                            <option value="pending">待处理</option>
+                            <option value="canceled">已取消</option>
+                        </select>
+                        <button id="refresh-tasks" class="btn-small">刷新列表</button>
+                    </div>
+                    <table id="tasks-table">
+                        <thead>
+                            <tr>
+                                <th>任务ID</th>
+                                <th>交易对</th>
+                                <th>时间周期</th>
+                                <th>状态</th>
+                                <th>进度</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tasks-body">
+                            <!-- 任务列表将通过JavaScript动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <section class="task-detail">
+                <h2>任务详情</h2>
+                <div id="task-detail-container" class="hidden">
+                    <div class="detail-card">
+                        <h3 id="detail-task-id">任务详情</h3>
+                        <div class="detail-info">
+                            <div class="info-item">
+                                <label>交易对:</label>
+                                <span id="detail-symbol"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>时间周期:</label>
+                                <span id="detail-interval"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>数据源:</label>
+                                <span id="detail-source"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>状态:</label>
+                                <span id="detail-task-status"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>进度:</label>
+                                <div class="progress-bar">
+                                    <div id="detail-progress-bar" class="progress-fill" style="width: 0%"></div>
+                                </div>
+                                <span id="detail-progress-text">0%</span>
+                            </div>
+                            <div class="info-item">
+                                <label>创建时间:</label>
+                                <span id="detail-created-at"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>更新时间:</label>
+                                <span id="detail-updated-at"></span>
+                            </div>
+                        </div>
+                        <div class="detail-logs">
+                            <h4>任务日志:</h4>
+                            <div id="task-logs" class="logs-container">
+                                <!-- 日志将通过JavaScript动态填充 -->
+                            </div>
+                        </div>
+                        <div class="detail-actions">
+                            <button id="cancel-task-btn" class="btn btn-danger">取消任务</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>&copy; 2024 历史数据采集系统 - 版本 1.0.0</p>
+        </footer>
+    </div>
+    <
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const symbolSelect = document.getElementById('symbol');
+            const intervalSelect = document.getElementById('interval');
+            const sourceSelect = document.getElementById('source');
+            const taskForm = document.getElementById('task-form');
+            const loadingElement = document.getElementById('loading');
+            const tasksContainer = document.getElementById('tasks-container');
+            const tasksBody = document.getElementById('tasks-body');
+            const searchInput = document.getElementById('search-task');
+            const statusFilter = document.getElementById('task-status');
+            const refreshButton = document.getElementById('refresh-tasks');
+            const taskDetailContainer = document.getElementById('task-detail-container');
+            
+            // 当前选中的任务ID
+            let currentTaskId = null;
+            // 任务列表数据
+            let tasksData = [];
+            // 轮询定时器
+            let pollingInterval = null;
+            
+            // 加载交易对
+            function loadSymbols() {
+                fetch('/api/symbols')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.symbols) {
+                            data.symbols.forEach(symbol => {
+                                const option = document.createElement('option');
+                                option.value = symbol;
+                                option.textContent = symbol;
+                                symbolSelect.appendChild(option);
+                            });
+                        }
+                    })
+                    .catch(error => console.error('加载交易对失败:', error));
+            }
+            
+            // 加载数据源
+            function loadSources() {
+                fetch('/api/sources')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.sources) {
+                            data.sources.forEach(source => {
+                                const option = document.createElement('option');
+                                option.value = source.id;
+                                option.textContent = source.name;
+                                sourceSelect.appendChild(option);
+                            });
+                        }
+                    })
+                    .catch(error => console.error('加载数据源失败:', error));
+            }
+            
+            // 加载任务列表
+            function loadTasks() {
+                fetch('/api/tasks')
+                    .then(response => response.json())
+                    .then(data => {
+                        tasksData = data.tasks || [];
+                        
+                        // 显示任务容器，隐藏加载提示
+                        loadingElement.classList.add('hidden');
+                        tasksContainer.classList.remove('hidden');
+                        
+                        // 渲染任务列表
+                        renderTasksList(tasksData);
+                    })
+                    .catch(error => {
+                        console.error('加载任务失败:', error);
+                        loadingElement.textContent = '加载任务失败，请重试';
+                    });
+            }
+            
+            // 渲染任务列表
+            function renderTasksList(tasks) {
+                tasksBody.innerHTML = '';
+                
+                if (tasks.length === 0) {
+                    tasksBody.innerHTML = '<tr><td colspan="8" class="no-data">暂无任务</td></tr>';
+                    return;
+                }
+                
+                tasks.forEach(task => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${task.id || 'N/A'}</td>
+                        <td>${task.symbol || 'N/A'}</td>
+                        <td>${task.interval || 'N/A'}</td>
+                        <td>
+                            <span class="status-badge status-${task.status || 'unknown'}">
+                                ${task.status || 'N/A'}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="mini-progress-bar">
+                                <div class="progress-fill" style="width: ${task.progress || 0}%"></div>
+                            </div>
+                            ${task.progress || 0}%
+                        </td>
+                        <td>${formatDateTime(task.created_at)}</td>
+                        <td>
+                            <button class="btn-small view-btn" data-id="${task.id}">查看</button>
+                            ${task.status === 'running' || task.status === 'pending' ? 
+                                `<button class="btn-small cancel-btn" data-id="${task.id}">取消</button>` : ''
+                            }
+                        </td>
+                    `;
+                    tasksBody.appendChild(row);
+                });
+                
+                // 添加事件监听器
+                document.querySelectorAll('.view-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const taskId = this.getAttribute('data-id');
+                        viewTaskDetail(taskId);
+                    });
+                });
+                
+                document.querySelectorAll('.cancel-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const taskId = this.getAttribute('data-id');
+                        cancelTask(taskId);
+                    });
+                });
+            }
+            
+            // 查看任务详情
+            function viewTaskDetail(taskId) {
+                currentTaskId = taskId;
+                
+                fetch(`/api/task/${taskId}`)
+                    .then(response => response.json())
+                    .then(task => {
+                        document.getElementById('detail-task-id').textContent = `任务详情: ${task.id}`;
+                        document.getElementById('detail-symbol').textContent = task.symbol || 'N/A';
+                        document.getElementById('detail-interval').textContent = task.interval || 'N/A';
+                        document.getElementById('detail-source').textContent = task.source || 'N/A';
+                        document.getElementById('detail-task-status').textContent = task.status || 'N/A';
+                        document.getElementById('detail-progress-bar').style.width = `${task.progress || 0}%`;
+                        document.getElementById('detail-progress-text').textContent = `${task.progress || 0}%`;
+                        document.getElementById('detail-created-at').textContent = formatDateTime(task.created_at);
+                        document.getElementById('detail-updated-at').textContent = formatDateTime(task.updated_at);
+                        
+                        // 显示日志
+                        const logsContainer = document.getElementById('task-logs');
+                        logsContainer.innerHTML = '';
+                        if (task.logs && task.logs.length > 0) {
+                            task.logs.forEach(log => {
+                                const logItem = document.createElement('div');
+                                logItem.className = 'log-item';
+                                logItem.textContent = log;
+                                logsContainer.appendChild(logItem);
+                            });
+                        } else {
+                            logsContainer.innerHTML = '<div class="log-item">暂无日志</div>';
+                        }
+                        
+                        // 根据任务状态启用/禁用取消按钮
+                        const cancelBtn = document.getElementById('cancel-task-btn');
+                        if (task.status === 'running' || task.status === 'pending') {
+                            cancelBtn.disabled = false;
+                        } else {
+                            cancelBtn.disabled = true;
+                        }
+                        
+                        // 显示详情容器
+                        taskDetailContainer.classList.remove('hidden');
+                        
+                        // 滚动到详情区域
+                        taskDetailContainer.scrollIntoView({ behavior: 'smooth' });
+                        
+                        // 开始轮询更新任务状态
+                        startPolling(taskId);
+                    })
+                    .catch(error => {
+                        console.error('获取任务详情失败:', error);
+                        alert('获取任务详情失败');
+                    });
+            }
+            
+            // 开始轮询更新任务状态
+            function startPolling(taskId) {
+                // 清除之前的轮询
+                if (pollingInterval) {
+                    clearInterval(pollingInterval);
+                }
+                
+                // 设置新的轮询
+                pollingInterval = setInterval(() => {
+                    fetch(`/api/task/${taskId}`)
+                        .then(response => response.json())
+                        .then(task => {
+                            // 更新进度
+                            document.getElementById('detail-progress-bar').style.width = `${task.progress || 0}%`;
+                            document.getElementById('detail-progress-text').textContent = `${task.progress || 0}%`;
+                            
+                            // 更新状态
+                            document.getElementById('detail-task-status').textContent = task.status || 'N/A';
+                            document.getElementById('detail-updated-at').textContent = formatDateTime(task.updated_at);
+                            
+                            // 更新日志
+                            const logsContainer = document.getElementById('task-logs');
+                            logsContainer.innerHTML = '';
+                            if (task.logs && task.logs.length > 0) {
+                                task.logs.forEach(log => {
+                                    const logItem = document.createElement('div');
+                                    logItem.className = 'log-item';
+                                    logItem.textContent = log;
+                                    logsContainer.appendChild(logItem);
+                                });
+                                // 滚动到底部
+                                logsContainer.scrollTop = logsContainer.scrollHeight;
+                            }
+                            
+                            // 如果任务已结束，停止轮询
+                            if (task.status && ['completed', 'failed', 'canceled'].includes(task.status)) {
+                                clearInterval(pollingInterval);
+                                document.getElementById('cancel-task-btn').disabled = true;
+                                // 更新任务列表
+                                loadTasks();
+                            }
+                            
+                            // 更新取消按钮状态
+                            const cancelBtn = document.getElementById('cancel-task-btn');
+                            if (task.status === 'running' || task.status === 'pending') {
+                                cancelBtn.disabled = false;
+                            } else {
+                                cancelBtn.disabled = true;
+                            }
+                        })
+                        .catch(error => {
+                            console.error('更新任务状态失败:', error);
+                        });
+                }, 2000); // 每2秒更新一次
+            }
+            
+            // 取消任务
+            function cancelTask(taskId) {
+                if (confirm('确定要取消这个任务吗？')) {
+                    fetch(`/api/task/${taskId}/cancel`, {
+                        method: 'POST'
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            alert('任务已成功取消');
+                            loadTasks();
+                            if (currentTaskId === taskId) {
+                                viewTaskDetail(taskId);
+                            }
+                        } else {
+                            alert('取消任务失败: ' + (data.error || '未知错误'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('取消任务失败:', error);
+                        alert('取消任务失败');
+                    });
+                }
+            }
+            
+            // 提交任务表单
+            taskForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const symbol = symbolSelect.value;
+                const interval = intervalSelect.value;
+                const source = sourceSelect.value;
+                const collectMode = document.querySelector('input[name="collect-mode"]:checked').value;
+                
+                // 根据时间周期设置默认的数据量
+                let limit;
+                // 根据粒度设置合理的默认数据量
+                if (interval.endsWith('m')) {
+                    // 分钟级粒度
+                    limit = 1440; // 1天的分钟数据
+                } else if (interval.endsWith('h')) {
+                    // 小时级粒度
+                    limit = 72; // 3天的小时数据
+                } else if (interval.endsWith('d')) {
+                    // 天级粒度
+                    limit = 90; // 90天的日数据
+                } else if (interval.endsWith('w')) {
+                    // 周级粒度
+                    limit = 26; // 6个月的周数据
+                } else if (interval.endsWith('M')) {
+                    // 月级粒度
+                    limit = 24; // 2年的月数据
+                } else {
+                    limit = 10000; // 默认值
+                
+                const taskData = {
+                    symbol: symbol,
+                    interval: interval,
+                    source: source,
+                    limit: limit,
+                    collect_mode: collectMode
+                };
+                
+                // 显示加载状态
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.disabled = true;
+                submitBtn.textContent = '创建中...';
+                
+                fetch('/api/collect', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(taskData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalText;
+                    
+                    if (data.status === 'started') {
+                        alert('数据采集任务已成功创建！');
+                        // 重置表单
+                        this.reset();
+                        // 加载任务列表
+                        loadTasks();
+                        // 查看新创建的任务
+                        viewTaskDetail(data.task_id);
+                    } else {
+                        alert('创建任务失败: ' + (data.error || '未知错误'));
+                    }
+                })
+                .catch(error => {
+                    console.error('创建任务失败:', error);
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalText;
+                    alert('创建任务失败');
+                });
+            });
+            
+            // 搜索和过滤功能
+            function setupFilters() {
+                searchInput.addEventListener('input', filterTasks);
+                statusFilter.addEventListener('change', filterTasks);
+                refreshButton.addEventListener('click', loadTasks);
+            }
+            
+            function filterTasks() {
+                const searchTerm = searchInput.value.toLowerCase();
+                const statusValue = statusFilter.value;
+                
+                const filteredTasks = tasksData.filter(task => {
+                    const matchesSearch = !searchTerm || 
+                        (task.symbol && task.symbol.toLowerCase().includes(searchTerm)) ||
+                        (task.id && task.id.toLowerCase().includes(searchTerm));
+                    
+                    const matchesStatus = statusValue === 'all' || task.status === statusValue;
+                    
+                    return matchesSearch && matchesStatus;
+                });
+                
+                renderTasksList(filteredTasks);
+            }
+            
+            // 取消任务按钮事件
+            document.getElementById('cancel-task-btn').addEventListener('click', function() {
+                if (currentTaskId) {
+                    cancelTask(currentTaskId);
+                }
+            });
+            
+            // 格式化日期时间
+            function formatDateTime(dateTimeStr) {
+                if (!dateTimeStr) return 'N/A';
+                
+                try {
+                    const date = new Date(dateTimeStr);
+                    return date.toLocaleString('zh-CN');
+                } catch (e) {
+                    return dateTimeStr;
+                }
+            }
+            
+            // 初始化页面
+            loadSymbols();
+            loadSources();
+            loadTasks();
+            setupFilters();
+            
+            // 清理函数
+            window.addEventListener('beforeunload', function() {
+                if (pollingInterval) {
+                    clearInterval(pollingInterval);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

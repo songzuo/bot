@@ -1,0 +1,74 @@
+<div id="protections" class="tab-content">
+    <div class="section">
+        <h2>🛡️ 保护机制</h2>
+        <div style="margin: 20px 0; padding: 15px; background: #e8f5e8; border-radius: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span class="status-indicator status-running"></span>
+                <div>
+                    <strong>所有保护机制运行正常</strong>
+                    <div style="font-size: 13px; color: #666; margin-top: 5px;">最大回撤: 2.3% | 连续止损: 0次 | 冷却期: 已就绪</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="strategy-config">
+            <h4>保护配置</h4>
+            <div class="config-row">
+                <div class="config-item">
+                    <label>最大回撤保护</label>
+                    <select>
+                        <option selected>启用</option>
+                        <option>禁用</option>
+                    </select>
+                </div>
+                <div class="config-item">
+                    <label>回撤阈值 (%)</label>
+                    <input type="number" value="15" min="1" max="50">
+                </div>
+                <div class="config-item">
+                    <label>连续止损次数</label>
+                    <input type="number" value="3" min="1" max="10">
+                </div>
+                <div class="config-item">
+                    <label>冷却时间 (分钟)</label>
+                    <input type="number" value="30" min="10">
+                </div>
+            </div>
+            <button class="btn" onclick="alert('保护配置已应用')">💾 保存配置</button>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <h3>保护统计</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>保护类型</th>
+                        <th>状态</th>
+                        <th>触发次数</th>
+                        <th>最后触发</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>最大回撤保护</td>
+                        <td><span style="color: #4CAF50;">● 活跃</span></td>
+                        <td>2</td>
+                        <td>2小时前</td>
+                    </tr>
+                    <tr>
+                        <td>止损保护</td>
+                        <td><span style="color: #4CAF50;">● 活跃</span></td>
+                        <td>0</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>冷却期保护</td>
+                        <td><span style="color: #4CAF50;">● 活跃</span></td>
+                        <td>1</td>
+                        <td>1天前</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

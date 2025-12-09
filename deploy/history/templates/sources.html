@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据源管理 - 历史数据采集系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>数据源管理</h1>
+            <nav>
+                <ul>
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/dashboard">仪表盘</a></li>
+                    <li><a href="/data">历史数据</a></li>
+                    <li><a href="/sources" class="active">数据源</a></li>
+                    <li><a href="/tasks">任务管理</a></li>
+                    <li><a href="/settings">设置</a></li>
+                </ul>
+            </nav>
+        </header>
+        
+        <main>
+            <section class="data-source-list">
+                <h2>可用数据源</h2>
+                <div class="loading" id="loading">正在加载数据源...</div>
+                <div id="sources-container" class="hidden">
+                    <div class="filters">
+                        <input type="text" id="search-source" placeholder="搜索数据源...">
+                        <select id="source-status">
+                            <option value="all">所有状态</option>
+                            <option value="active">活跃</option>
+                            <option value="inactive">非活跃</option>
+                        </select>
+                    </div>
+                    <table id="sources-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>名称</th>
+                                <th>类型</th>
+                                <th>状态</th>
+                                <th>延迟(ms)</th>
+                                <th>成功率</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sources-body">
+                            <!-- 数据源列表将通过JavaScript动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <section class="source-details">
+                <h2>数据源详情</h2>
+                <div id="source-detail-container" class="hidden">
+                    <div class="detail-card">
+                        <h3 id="detail-name">数据源名称</h3>
+                        <div class="detail-info">
+                            <div class="info-item">
+                                <label>ID:</label>
+                                <span id="detail-id"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>类型:</label>
+                                <span id="detail-type"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>状态:</label>
+                                <span id="detail-status"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>API地址:</label>
+                                <span id="detail-url"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>平均延迟:</label>
+                                <span id="detail-latency"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>成功率:</label>
+                                <span id="detail-success-rate"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>支持的交易对:</label>
+                                <span id="detail-pairs"></span>
+                            </div>
+                            <div class="info-item">
+                                <label>支持的时间周期:</label>
+                                <span id="detail-intervals"></span>
+                            </div>
+                        </div>
+                        <div class="detail-actions">
+                            <button id="toggle-status-btn" class="btn">切换状态</button>
+                            <button id="test-source-btn" class="btn">测试连接</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>&copy; 2024 历史数据采集系统 - 版本 1.0.0</p>
+        </footer>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const loadingElement = document.getElementById('loading');
+            const sourcesContainer = document.getElementById('sources-container');
+            const sourcesBody = document.getElementById('sources-body');
+            const searchInput = document.getElementById('search-source');
+            const statusFilter = document.getElementById('source-status');
+            const sourceDetailContainer = document.getElementById('source-detail-container');
+            
+            // 模拟数据源数据
+            let sourcesData = [];
+            
+            // 加载数据源列表
+            function loadSources() {
+                fetch('/api/sources')
+                    .then(response => response.json())
+                    .then(data => {
+                        sourcesData = data.sources || [];
+                        
+                        // 显示数据源容器，隐藏加载提示
+                        loadingElement.classList.add('hidden');
+                        sourcesContainer.classList.remove('hidden');
+                        
+                        // 渲染数据源列表
+                        renderSourcesList(sourcesData);
+                    })
+                    .catch(error => {
+                        console.error('加载数据源失败:', error);
+                        loadingElement.textContent = '加载数据源失败，请重试';
+                    });
+            }
+            
+            // 渲染数据源列表
+            function renderSourcesList(sources) {
+                sourcesBody.innerHTML = '';
+                
+                if (sources.length === 0) {
+                    sourcesBody.innerHTML = '<tr><td colspan="7" class="no-data">暂无数据源</td></tr>';
+                    return;
+                }
+                
+                sources.forEach(source => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${source.id || 'N/A'}</td>
+                        <td>${source.name || 'N/A'}</td>
+                        <td>${source.type || 'N/A'}</td>
+                        <td>
+                            <span class="status-badge ${source.status === 'active' ? 'active' : 'inactive'}">
+                                ${source.status || 'N/A'}
+                            </span>
+                        </td>
+                        <td>${source.latency || '-'}</td>
+                        <td>${source.success_rate || '-'}</td>
+                        <td>
+                            <button class="btn-small view-btn" data-id="${source.id}">查看</button>
+                        </td>
+                    `;
+                    sourcesBody.appendChild(row);
+                });
+                
+                // 添加查看按钮事件监听器
+                document.querySelectorAll('.view-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const sourceId = this.getAttribute('data-id');
+                        viewSourceDetail(sourceId);
+                    });
+                });
+            }
+            
+            // 查看数据源详情
+            function viewSourceDetail(sourceId) {
+                // 这里应该调用API获取数据源详情
+                // 暂时使用模拟数据
+                const source = sourcesData.find(s => s.id === sourceId);
+                if (source) {
+                    document.getElementById('detail-name').textContent = source.name || 'N/A';
+                    document.getElementById('detail-id').textContent = source.id || 'N/A';
+                    document.getElementById('detail-type').textContent = source.type || 'N/A';
+                    document.getElementById('detail-status').textContent = source.status || 'N/A';
+                    document.getElementById('detail-url').textContent = source.url || 'N/A';
+                    document.getElementById('detail-latency').textContent = source.latency || 'N/A';
+                    document.getElementById('detail-success-rate').textContent = source.success_rate || 'N/A';
+                    document.getElementById('detail-pairs').textContent = source.pairs_count || 'N/A';
+                    document.getElementById('detail-intervals').textContent = (source.intervals || []).join(', ') || 'N/A';
+                    
+                    sourceDetailContainer.classList.remove('hidden');
+                    
+                    // 滚动到详情区域
+                    sourceDetailContainer.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+            
+            // 搜索和过滤功能
+            function setupFilters() {
+                searchInput.addEventListener('input', filterSources);
+                statusFilter.addEventListener('change', filterSources);
+            }
+            
+            function filterSources() {
+                const searchTerm = searchInput.value.toLowerCase();
+                const statusValue = statusFilter.value;
+                
+                const filteredSources = sourcesData.filter(source => {
+                    const matchesSearch = !searchTerm || 
+                        (source.name && source.name.toLowerCase().includes(searchTerm)) ||
+                        (source.id && source.id.toLowerCase().includes(searchTerm));
+                    
+                    const matchesStatus = statusValue === 'all' || source.status === statusValue;
+                    
+                    return matchesSearch && matchesStatus;
+                });
+                
+                renderSourcesList(filteredSources);
+            }
+            
+            // 初始化页面
+            loadSources();
+            setupFilters();
+        });
+    </script>
+</body>
+</html>

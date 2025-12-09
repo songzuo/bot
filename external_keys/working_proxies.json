@@ -1,0 +1,16 @@
+[
+  {
+    "url": "http://91.200.163.190:8088",
+    "protocol": "http",
+    "source": "validated",
+    "success_count": 10,
+    "failure_count": 0
+  },
+  {
+    "url": "http://115.178.55.159:8080",
+    "protocol": "http",
+    "source": "validated",
+    "success_count": 10,
+    "failure_count": 0
+  }
+]

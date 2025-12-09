@@ -1,0 +1,175 @@
+# Freqtrade 历史数据服务配置文件
+
+# 基本配置
+basic:
+  # 服务名称
+  service_name: "freqtrade-history-service"
+  # 日志级别: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  log_level: "INFO"
+  # 日志文件路径
+  log_file: "./logs/history_service.log"
+  # 数据存储路径
+  data_dir: "./data"
+  # 是否使用异步模式
+  use_async: true
+  # 最大工作进程数
+  max_workers: 4
+
+# API 配置
+api:
+  # API 服务主机
+  host: "0.0.0.0"
+  # API 服务端口
+  port: 8080
+  # 是否启用调试模式
+  debug: false
+  # 是否启用 CORS
+  cors_enabled: true
+  # CORS 允许的域名
+  cors_origins: ["*"]
+  # API 密钥（用于认证，生产环境中必须设置）
+  api_key: "your-api-key-here"
+
+# Web 服务配置
+web:
+  # 是否启用 Web 界面
+  enabled: true
+  # Web 服务主机
+  host: "0.0.0.0"
+  # Web 服务端口
+  port: 8081
+  # 模板目录
+  templates_dir: "./templates"
+  # 静态文件目录
+  static_dir: "./static"
+
+# 交易所配置
+exchanges:
+  # 交易所 API 密钥配置
+  keys:
+    binance:
+      apiKey: "your-binance-api-key"
+      secret: "your-binance-secret-key"
+    kucoin:
+      apiKey: "your-kucoin-api-key"
+      secret: "your-kucoin-secret-key"
+    # 可添加更多交易所配置
+  
+  # 默认交易所列表
+  default_exchanges:
+    - "binance"
+    - "kucoin"
+    - "bybit"
+  
+  # 交易所请求超时时间（秒）
+  timeout: 30
+  # 重试次数
+  retry_count: 3
+  # 重试间隔（秒）
+  retry_delay: 5
+
+# 聚合平台配置
+aggregators:
+  # CoinGecko API 配置
+  coingecko:
+    enabled: true
+    api_key: "your-coingecko-api-key"  # 可选，如果有高级 API
+    timeout: 30
+  
+  # CryptoCompare API 配置
+  cryptocompare:
+    enabled: true
+    api_key: "your-cryptocompare-api-key"
+    timeout: 30
+
+# Web 抓取配置
+web_scraper:
+  # 是否启用 Web 抓取
+  enabled: true
+  # 抓取模式: selenium 或 beautifulsoup
+  mode: "beautifulsoup"
+  # Selenium 配置
+  selenium:
+    headless: true
+    timeout: 60
+    # ChromeDriver 路径（如果不在系统 PATH 中）
+    chromedriver_path: ""
+  # 爬取间隔（秒）
+  scrape_interval: 3600
+  # 最大并发请求数
+  max_concurrent_requests: 5
+
+# 数据验证配置
+validation:
+  # 是否启用数据验证
+  enabled: true
+  # 验证级别: basic, standard, comprehensive
+  level: "standard"
+  # 是否自动修复数据
+  auto_fix: true
+  # 检测异常值的阈值
+  outlier_threshold: 3.0
+  # 最小数据点数量
+  min_data_points: 100
+  # 允许的空缺比例（百分比）
+  max_gap_percentage: 5.0
+
+# 任务调度配置
+scheduler:
+  # 是否启用调度器
+  enabled: true
+  # 调度器类型: apscheduler, celery
+  type: "apscheduler"
+  # Celery 配置（如果使用 Celery）
+  celery:
+    broker_url: "redis://localhost:6379/0"
+    result_backend: "redis://localhost:6379/0"
+    task_serializer: "json"
+    result_serializer: "json"
+    accept_content: ["json"]
+
+# 缓存配置
+cache:
+  # 是否启用缓存
+  enabled: true
+  # 缓存类型: memory, redis
+  type: "memory"
+  # 缓存过期时间（秒）
+  expire_time: 3600
+  # Redis 配置（如果使用 Redis）
+  redis:
+    host: "localhost"
+    port: 6379
+    db: 0
+    password: ""
+
+# 监控配置
+monitoring:
+  # 是否启用监控
+  enabled: true
+  # 健康检查间隔（秒）
+  health_check_interval: 60
+  # 性能统计间隔（秒）
+  stats_interval: 300
+  # 告警配置
+  alerts:
+    email_enabled: false
+    email_recipients: ["admin@example.com"]
+    # SMTP 配置
+    smtp_server: "smtp.example.com"
+    smtp_port: 587
+    smtp_user: "alert@example.com"
+    smtp_password: "your-smtp-password"
+
+# 高级配置
+advanced:
+  # 临时文件目录
+  temp_dir: "./temp"
+  # 最大内存使用限制（MB）
+  max_memory_mb: 2048
+  # 磁盘使用警告阈值（百分比）
+  disk_warning_threshold: 80
+  # 是否启用详细日志
+  verbose_logging: false
+  # 是否启用性能分析
+  performance_profiling: false

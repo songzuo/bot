@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史数据 - Freqtrade 历史数据服务</title>
+    <!-- 引入Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 引入Chart.js -->
+    <link href="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.css" rel="stylesheet">
+    <!-- 引入DataTables -->
+    <link href="/static/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <!-- 自定义样式 -->
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --info-color: #1abc9c;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* 消息提示组件样式 */
+        .message-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+            max-width: 400px;
+        }
+
+        .message-item {
+            margin-bottom: 10px;
+            border-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease-out;
+            overflow: hidden;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .message-item.fade-out {
+            animation: fadeOut 0.3s ease-in;
+            opacity: 0;
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+
+        .message-close {
+            cursor: pointer;
+            opacity: 0.7;
+        }
+
+        .message-close:hover {
+            opacity: 1;
+        }
+        
+        body {
+            font-family: var(--font-family);
+            background-color: #f8f9fa;
+            color: var(--dark-color);
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 250px;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .sidebar-item {
+            margin-bottom: 0.5rem;
+        }
+        
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.8rem 1rem;
+            color: var(--light-color);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .sidebar-link.active {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .header-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.5rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-header {
+            background-color: var(--light-color);
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        .search-panel {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .chart-container {
+            height: 400px;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+        
+        .table-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .dataTables_wrapper .dataTables_paginate .paginate_button {
+            padding: 0.5rem 0.75rem;
+            margin: 0 0.25rem;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            background-color: var(--light-color);
+            border-color: transparent;
+        }
+        
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .btn-primary {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+            border-color: #2980b9;
+        }
+        
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .badge-success {
+            background-color: var(--success-color);
+        }
+        
+        .badge-warning {
+            background-color: var(--warning-color);
+        }
+        
+        .badge-danger {
+            background-color: var(--danger-color);
+        }
+        
+        .badge-info {
+            background-color: var(--info-color);
+        }
+        
+        .form-select:focus,
+        .form-control:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25);
+        }
+        
+        /* 交易对标签页样式 */
+        .symbol-tabs {
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+            overflow-x: auto;
+            white-space: nowrap;
+            padding-bottom: 0.5rem;
+            scrollbar-width: thin;
+        }
+        
+        .symbol-tabs::-webkit-scrollbar {
+            height: 4px;
+        }
+        
+        .symbol-tabs::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .symbol-tabs::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+        
+        .symbol-tabs::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        .symbol-tab {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            margin-right: 0.5rem;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 0.5rem 0.5rem 0 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .symbol-tab.active {
+            background-color: white;
+            border-bottom-color: white;
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+        
+        .symbol-tab:hover:not(.active) {
+            background-color: #e9ecef;
+        }
+        
+        .symbol-tab .close-btn {
+            margin-left: 0.5rem;
+            font-size: 0.875rem;
+            color: #6c757d;
+            transition: color 0.2s;
+        }
+        
+        .symbol-tab .close-btn:hover {
+            color: #dc3545;
+        }
+        
+        /* 交易对内容区域 */
+        .symbol-content {
+            border: 1px solid #dee2e6;
+            border-radius: 0 0.5rem 0.5rem 0.5rem;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            background-color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            display: none;
+            position: relative;
+        }
+        
+        /* 加载状态覆盖层 */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            border-radius: 0 0.5rem 0.5rem 0.5rem;
+        }
+        
+        .loading-spinner {
+            border: 4px solid rgba(52, 152, 219, 0.2);
+            border-top: 4px solid var(--secondary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: var(--secondary-color);
+            font-weight: 500;
+        }
+        
+        .symbol-content.active {
+            display: block;
+        }
+        
+        /* 交易对选择器样式 */
+        .symbol-selector-container {
+            position: relative;
+        }
+        
+        .symbol-selector {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 15rem;
+            overflow-y: auto;
+            background-color: white;
+            border: 1px solid #dee2e6;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: none;
+        }
+        
+        .symbol-selector.show {
+            display: block;
+        }
+        
+        .symbol-option {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .symbol-option:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .symbol-option.selected {
+            background-color: rgba(52, 152, 219, 0.1);
+            color: var(--secondary-color);
+            font-weight: 500;
+        }
+        
+        /* 空状态样式 */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #6c757d;
+        }
+        
+        .empty-state h3 {
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px;
+            }
+            
+            .main-content {
+                margin-left: 200px;
+                padding: 1rem;
+            }
+            
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+            
+            .symbol-tab {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.875rem;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .sidebar {
+                display: none;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa fa-database"></i>
+            <span>Freqtrade 历史数据服务</span>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li class="sidebar-item">
+                <a href="/" class="sidebar-link">
+                    <i class="fa fa-home"></i>
+                    <span>首页</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/dashboard" class="sidebar-link">
+                    <i class="fa fa-dashboard"></i>
+                    <span>仪表盘</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/data" class="sidebar-link active">
+                    <i class="fa fa-line-chart"></i>
+                    <span>历史数据</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/sources" class="sidebar-link">
+                    <i class="fa fa-plug"></i>
+                    <span>数据源管理</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/tasks" class="sidebar-link">
+                    <i class="fa fa-tasks"></i>
+                    <span>任务管理</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="/settings" class="sidebar-link">
+                    <i class="fa fa-cog"></i>
+                    <span>系统设置</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+    
+    <!-- 消息提示容器 -->
+    <div id="message-container" class="message-container"></div>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- 页头 -->
+        <div class="header">
+            <h1 class="header-title">历史数据</h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="btn-export-data">
+                    <i class="fa fa-download"></i> 导出数据
+                </button>
+                <button class="btn btn-secondary" id="btn-refresh-data" onclick="location.reload()">
+                    <i class="fa fa-refresh"></i> 刷新
+                </button>
+            </div>
+        </div>
+
+        <!-- 搜索面板 -->
+        <div class="search-panel">
+            <form id="data-search-form" onsubmit="event.preventDefault(); addSymbolTab();">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="symbol-search" class="form-label">添加交易对</label>
+                        <div class="symbol-selector-container">
+                            <input type="text" id="symbol-search" class="form-control" placeholder="搜索并选择交易对" autocomplete="off">
+                            <div id="symbol-selector" class="symbol-selector"></div>
+                        </div>
+                        <div class="small text-muted mt-1">输入关键词搜索，或点击下方查看可用交易对</div>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="interval" class="form-label">时间周期</label>
+                        <select id="interval" class="form-select">
+                            <option value="1m">1分钟</option>
+                            <option value="5m">5分钟</option>
+                            <option value="15m">15分钟</option>
+                            <option value="30m">30分钟</option>
+                            <option value="1h">1小时</option>
+                            <option value="4h">4小时</option>
+                            <option value="1d">1天</option>
+                            <option value="1w">1周</option>
+                            <option value="1M">1月</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="source" class="form-label">数据源</label>
+                        <select id="source" class="form-select">
+                            <option value="">全部来源</option>
+                            <!-- 数据源选项将通过JavaScript动态加载 -->
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="from-date" class="form-label">开始日期</label>
+                        <input type="date" id="from-date" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="to-date" class="form-label">结束日期</label>
+                        <input type="date" id="to-date" class="form-control">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fa fa-search"></i> 查询
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 交易对标签页 -->
+        <div class="symbol-tabs" id="symbol-tabs">
+            <!-- 交易对标签将通过JavaScript动态生成 -->
+        </div>
+        
+        <!-- 可用交易对展示区 -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5>可用交易对</h5>
+                    <button type="button" id="toggle-symbols" class="btn btn-sm btn-outline-secondary">
+                        <i class="fa fa-chevron-down"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="symbols-list-container" class="card-body hidden" style="max-height: 200px; overflow-y: auto;">
+                <div id="symbols-list" class="d-flex flex-wrap gap-1">
+                    <!-- 交易对将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 空状态提示 -->
+        <div id="empty-state" class="empty-state">
+            <div class="card" style="max-width: 600px; margin: 0 auto;">
+                <div class="card-body">
+                    <h3>请添加交易对开始查看数据</h3>
+                    <p>在上方搜索框中输入交易对名称，按Enter添加</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 交易对内容容器 -->
+        <div id="symbol-contents">
+            <!-- 交易对内容将通过JavaScript动态生成 -->
+        </div>
+    </main>
+
+    <!-- 引入JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.min.js"></script>
+    <script src="/static/js/jquery.dataTables.min.js"></script>
+    <script src="/static/js/dataTables.bootstrap5.min.js"></script>
+    <script src="/static/js/dataTables.scroller.min.js"></script>
+    <link href="/static/css/scroller.bootstrap5.min.css" rel="stylesheet">
+    <script>
+        // 全局变量
+        let currentInterval = '1h';
+        let symbolTabs = {}; // 存储每个交易对的数据和图表
+        let allSymbols = []; // 存储所有可用交易对
+        const pendingSymbols = new Set();
+        function safeId(symbol) { return (symbol || '').replace(/[^a-zA-Z0-9_-]/g, '_'); }
+        
+        // 防抖函数
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+        
+        // 统一消息提示系统
+        function showMessage(type, message, duration = 5000) {
+            const container = document.getElementById('message-container');
+            
+            // 创建消息元素
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message-item alert alert-${type} d-flex justify-content-between align-items-center`;
+            messageDiv.role = 'alert';
+            
+            // 设置消息内容
+            messageDiv.innerHTML = `
+                <span>${message}</span>
+                <button type="button" class="message-close ml-2" aria-label="关闭">
+                    <i class="fa fa-times"></i>
+                </button>
+            `;
+            
+            // 添加到容器
+            container.appendChild(messageDiv);
+            
+            // 关闭按钮事件
+            messageDiv.querySelector('.message-close').addEventListener('click', () => {
+                removeMessage(messageDiv);
+            });
+            
+            // 自动关闭
+            if (duration > 0) {
+                setTimeout(() => {
+                    removeMessage(messageDiv);
+                }, duration);
+            }
+        }
+        
+        function removeMessage(messageDiv) {
+            messageDiv.classList.add('fade-out');
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.parentNode.removeChild(messageDiv);
+                }
+            }, 300);
+        }
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 设置默认日期范围
+            setDefaultDateRange();
+            
+            // 加载交易对和数据源
+            await loadSymbols();
+            await loadSources();
+            
+            // 创建防抖的数据更新函数
+            const debouncedUpdateAllTabs = debounce(updateAllTabsData, 500);
+            
+            // 添加事件监听器
+            // 回车不再单独触发，统一使用表单提交的查询按钮
+            document.getElementById('interval').addEventListener('change', debouncedUpdateAllTabs);
+            document.getElementById('source').addEventListener('change', debouncedUpdateAllTabs);
+            document.getElementById('from-date').addEventListener('change', debouncedUpdateAllTabs);
+            document.getElementById('to-date').addEventListener('change', debouncedUpdateAllTabs);
+            document.getElementById('btn-export-data').addEventListener('click', exportData);
+            
+            // 初始化交易对搜索
+            initSymbolSearch();
+            
+            // 初始化可用交易对展示
+            initSymbolsList();
+            
+            // 添加交易对列表切换事件
+            document.getElementById('toggle-symbols').addEventListener('click', toggleSymbolsList);
+            
+            // 检查空状态
+            checkEmptyState();
+        });
+        
+        // 初始化交易对搜索
+            function initSymbolSearch() {
+            const searchInput = document.getElementById('symbol-search');
+            const searchResults = document.getElementById('symbol-selector');
+            
+            // 创建防抖的搜索函数
+            const debouncedSearch = debounce(() => {
+                const query = searchInput.value.toLowerCase().trim();
+                searchResults.innerHTML = '';
+                searchResults.classList.remove('show');
+                
+                if (query.length < 1) return;
+                
+                const filteredSymbols = allSymbols.filter(symbol => 
+                    symbol.toLowerCase().includes(query)
+                );
+                
+                if (filteredSymbols.length > 0) {
+                    filteredSymbols.forEach(symbol => {
+                        const item = document.createElement('div');
+                        item.className = 'symbol-option';
+                        item.textContent = symbol;
+                        item.addEventListener('click', () => {
+                            searchInput.value = symbol;
+                            searchResults.classList.remove('show');
+                            // 可选：自动添加交易对
+                            // addSymbolTab();
+                        });
+                        searchResults.appendChild(item);
+                    });
+                    searchResults.classList.add('show');
+                }
+            }, 300); // 300ms 防抖延迟
+            
+            searchInput.addEventListener('input', debouncedSearch);
+            
+            // 点击其他地方关闭搜索结果
+            document.addEventListener('click', (e) => {
+                if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                    searchResults.classList.remove('show');
+                }
+            });
+        }
+        
+        // 初始化可用交易对列表
+        function initSymbolsList() {
+            const symbolsList = document.getElementById('symbols-list');
+            const container = document.getElementById('symbols-list-container');
+            const button = document.getElementById('toggle-symbols');
+            symbolsList.innerHTML = '';
+            
+            if (allSymbols.length > 0) {
+                allSymbols.forEach(symbol => {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge bg-secondary symbol-badge';
+                    badge.textContent = symbol;
+                    badge.style.cursor = 'pointer';
+                    badge.style.margin = '2px';
+                    badge.style.padding = '0.5rem 0.75rem';
+                    badge.addEventListener('click', async () => {
+                        document.getElementById('symbol-search').value = symbol;
+                        await addSymbolTab();
+                    });
+                    symbolsList.appendChild(badge);
+                });
+                // 自动展开列表，提升可见性
+                if (container.classList.contains('hidden')) {
+                    container.classList.remove('hidden');
+                    if (button) button.innerHTML = '<i class="fa fa-chevron-up"></i>';
+                }
+            } else {
+                symbolsList.innerHTML = '<p class="text-muted">暂无可用交易对</p>';
+            }
+        }
+        
+        // 切换交易对列表显示
+        function toggleSymbolsList() {
+            const container = document.getElementById('symbols-list-container');
+            const button = document.getElementById('toggle-symbols');
+            
+            if (container.classList.contains('hidden')) {
+                container.classList.remove('hidden');
+                button.innerHTML = '<i class="fa fa-chevron-up"></i>';
+            } else {
+                container.classList.add('hidden');
+                button.innerHTML = '<i class="fa fa-chevron-down"></i>';
+            }
+        }
+        
+        // 添加交易对标签页
+        async function addSymbolTab() {
+            const searchInput = document.getElementById('symbol-search');
+            const symbol = searchInput.value.trim();
+            const sid = safeId(symbol);
+            if (!symbol || pendingSymbols.has(symbol) || symbolTabs[symbol]) {
+                return; // 空值、处理中或已存在
+            }
+            pendingSymbols.add(symbol);
+            
+            showMessage('info', `正在查询 ${symbol} ...`);
+            // 创建标签页
+            const tabsContainer = document.getElementById('symbol-tabs');
+            const tab = document.createElement('div');
+            tab.className = 'symbol-tab';
+            tab.dataset.symbol = symbol;
+            tab.innerHTML = `
+                <span class="tab-symbol">${symbol}</span>
+                <span class="tab-close" onclick="removeSymbolTab('${symbol}')">×</span>
+            `;
+            tabsContainer.appendChild(tab);
+            
+            // 创建标签页内容
+            const tabContents = document.getElementById('symbol-contents');
+            const tabContent = document.createElement('div');
+            tabContent.className = 'symbol-tab-content';
+            tabContent.id = `tab-content-${sid}`;
+            tabContent.innerHTML = `
+                <div class="tab-content-header">
+                    <h4>${symbol} 价格走势</h4>
+                    <div class="tab-loading" id="loading-${symbol}">加载中...</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-${sid}"></canvas>
+                </div>
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <div class="stat-label">总记录数</div>
+                        <div class="stat-value" id="records-${symbol}">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">价格范围</div>
+                        <div class="stat-value" id="price-${symbol}">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">平均交易量</div>
+                        <div class="stat-value" id="volume-${symbol}">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">数据来源</div>
+                        <div class="stat-value" id="source-${symbol}">-</div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table table table-striped" id="table-${sid}">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>开盘价</th>
+                                <th>最高价</th>
+                                <th>最低价</th>
+                                <th>收盘价</th>
+                                <th>成交量</th>
+                                <th>来源</th>
+                                <th>操作<th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            `;
+            tabContents.appendChild(tabContent);
+            
+            // 初始化图表
+            const sid = safeId(symbol);
+            const ctx = document.getElementById(`chart-${sid}`).getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '收盘价',
+                        data: [],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.1,
+                        yAxisID: 'y'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: '时间'
+                            }
+                        },
+                        y: {
+                            position: 'left',
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            title: {
+                                display: true,
+                                text: '价格'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 初始化数据表格
+            let table;
+            const hasDT = !!(window.$ && $.fn && $.fn.DataTable);
+            if (hasDT) {
+            try {
+            table = $(`#table-${sid}`).DataTable({
+                responsive: true,
+                autoWidth: false,
+                processing: true,
+                deferRender: true,
+                scroller: true, // 启用虚拟滚动以提高大数据集的性能
+                paging: true,   // 明确启用分页
+                searching: true, // 明确启用搜索过滤
+                ordering: true,  // 明确启用排序
+                info: true,      // 显示信息
+                pageLength: 25,
+                lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+                language: {
+                    url: 'https://cdn.jsdelivr.net/npm/datatables.net-plugins@1.13.12/i18n/zh-CN.json',
+                    processing: '处理中...',
+                    searchPlaceholder: '搜索...'
+                },
+                columns: [
+                    { 
+                        data: 'timestamp', 
+                        type: 'date', // 设置为日期类型
+                        render: function(data, type) {
+                            try {
+                                if (!data || data <= 0) return '';
+                                
+                                // 处理不同格式的时间戳
+                                let timestampValue = data;
+                                // 如果时间戳是数字且长度小于13位，可能是秒级时间戳，需要转换为毫秒级
+                                if (typeof timestampValue === 'number' && timestampValue.toString().length <= 10) {
+                                    timestampValue *= 1000;
+                                }
+                                
+                                const date = new Date(timestampValue);
+                                // 验证日期是否有效
+                                if (isNaN(date.getTime()) || date.getTime() <= 0) {
+                                    console.warn(`数据表格中发现无效时间戳: ${data}`);
+                                    return '';
+                                }
+                                
+                                // 对于排序操作，返回原始时间戳值
+                                if (type === 'sort') {
+                                    return date.getTime();
+                                }
+                                
+                                // 返回格式化的时间字符串
+                                return date.toLocaleString('zh-CN', {
+                                    year: 'numeric',
+                                    month: '2-digit',
+                                    day: '2-digit',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit'
+                                });
+                            } catch (error) {
+                                console.error('处理数据表格时间戳时出错:', error);
+                                return '';
+                            }
+                        }
+                    },
+                    { 
+                        data: 'open', 
+                        type: 'num', // 设置为数字类型
+                        render: function(data, type) {
+                            if (type === 'sort' || type === 'type') {
+                                return parseFloat(data); // 对于排序，返回原始数字
+                            }
+                            return parseFloat(data).toFixed(8);
+                        }
+                    },
+                    { 
+                        data: 'high', 
+                        type: 'num',
+                        render: function(data, type) {
+                            if (type === 'sort' || type === 'type') {
+                                return parseFloat(data);
+                            }
+                            return parseFloat(data).toFixed(8);
+                        }
+                    },
+                    { 
+                        data: 'low', 
+                        type: 'num',
+                        render: function(data, type) {
+                            if (type === 'sort' || type === 'type') {
+                                return parseFloat(data);
+                            }
+                            return parseFloat(data).toFixed(8);
+                        }
+                    },
+                    { 
+                        data: 'close', 
+                        type: 'num',
+                        render: function(data, type) {
+                            if (type === 'sort' || type === 'type') {
+                                return parseFloat(data);
+                            }
+                            return parseFloat(data).toFixed(8);
+                        }
+                    },
+                    { 
+                        data: 'volume', 
+                        type: 'num',
+                        render: function(data, type) {
+                            if (type === 'sort' || type === 'type') {
+                                return parseFloat(data);
+                            }
+                            return parseFloat(data).toFixed(4);
+                        }
+                    },
+                    { 
+                        data: 'source',
+                        type: 'string'
+                    },
+                    { 
+                        data: null, 
+                        orderable: false, // 最后一列不参与排序
+                        render: function() {
+                            return '<button class="btn btn-sm btn-info view-details">详情</button>';
+                        }
+                    }
+                ]
+            });
+            } catch (e) {
+                showMessage('danger', `表格初始化失败: ${e.message || e}`);
+            }
+            } else {
+                showMessage('warning', '表格组件未加载，改用基础表格显示');
+                table = null;
+            }
+            
+            // 添加详情按钮事件监听
+            $(`#table-${sid} tbody`).on('click', 'button.view-details', function() {
+                const row = table.row($(this).parents('tr')).data();
+                viewDataDetails(row);
+            });
+            
+            // 存储标签页数据
+            symbolTabs[symbol] = {
+                chart: chart,
+                table: table,
+                data: []
+            };
+            
+            // 切换到新标签页
+            switchToTab(symbol);
+            
+            // 加载数据
+            try {
+                await loadSymbolData(symbol);
+            } finally {
+                pendingSymbols.delete(symbol);
+            }
+            
+            // 清空搜索框
+            searchInput.value = '';
+        }
+        
+        // 移除交易对标签页
+        function removeSymbolTab(symbol) {
+            console.log(`尝试移除交易对: ${symbol}`);
+            if (!symbolTabs[symbol]) {
+                console.log(`交易对 ${symbol} 不存在于标签页数据中`);
+                return;
+            }
+            
+            try {
+                // 销毁图表和表格
+                if (symbolTabs[symbol].chart) {
+                    symbolTabs[symbol].chart.destroy();
+                }
+                if (symbolTabs[symbol].table) {
+                    symbolTabs[symbol].table.destroy();
+                }
+                
+                // 移除DOM元素
+                const contentElement = document.getElementById(`tab-content-${safeId(symbol)}`);
+                if (contentElement) contentElement.remove();
+                
+                const tab = document.querySelector(`.symbol-tab[data-symbol="${symbol}"]`);
+                if (tab) {
+                    tab.remove();
+                    console.log(`成功移除交易对 ${symbol} 的标签和内容`);
+                } else {
+                    console.log(`未找到交易对 ${symbol} 的标签元素`);
+                }
+                
+                // 删除数据
+                delete symbolTabs[symbol];
+                console.log(`成功从symbolTabs对象中删除交易对 ${symbol}`);
+                
+                // 如果是当前激活的标签页，切换到第一个标签页
+                if (document.querySelector(`.symbol-tab.active`)?.dataset.symbol === symbol && Object.keys(symbolTabs).length > 0) {
+                    switchToTab(Object.keys(symbolTabs)[0]);
+                }
+                
+                // 检查是否需要显示空状态
+                checkEmptyState();
+            } catch (error) {
+                console.error(`移除交易对 ${symbol} 时出错:`, error);
+            }
+        }
+        
+        // 切换标签页
+        function switchToTab(symbol) {
+            // 更新标签页激活状态
+            document.querySelectorAll('.symbol-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            const activeTab = document.querySelector(`.symbol-tab[data-symbol="${symbol}"]`);
+            if (activeTab) activeTab.classList.add('active');
+            
+            // 滚动到激活的标签页
+            activeTab?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            
+            // 更新内容显示
+            document.querySelectorAll('.symbol-tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            const activeContent = document.getElementById(`tab-content-${safeId(symbol)}`);
+            if (activeContent) activeContent.classList.remove('hidden');
+        }
+        
+        // 检查并显示空状态
+        function checkEmptyState() {
+            const emptyState = document.getElementById('empty-state');
+            const tabContents = document.getElementById('symbol-contents');
+            
+            if (Object.keys(symbolTabs).length === 0) {
+                emptyState.classList.remove('hidden');
+                tabContents.classList.add('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                tabContents.classList.remove('hidden');
+            }
+        }
+        
+        // 加载交易对列表
+        async function loadSymbols() {
+            try {
+                const response = await fetch('/api/symbols');
+                const data = await response.json();
+                allSymbols = data.symbols || [];
+                showMessage('info', `已加载${allSymbols.length}个可用交易对`);
+            } catch (error) {
+                console.error('加载交易对失败:', error);
+                showMessage('danger', '加载交易对失败，请刷新页面重试');
+            }
+        }
+        
+        // 加载数据源列表
+        async function loadSources() {
+            try {
+                const response = await fetch('/api/sources');
+                const data = await response.json();
+                
+                const sourceSelect = document.getElementById('source');
+                sourceSelect.innerHTML = '<option value="">全部来源</option>';
+                
+                if (data.sources && Array.isArray(data.sources)) {
+                    data.sources.forEach(source => {
+                        const option = document.createElement('option');
+                        option.value = source.name || source;
+                        option.textContent = source.name || source;
+                        sourceSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('加载数据源失败:', error);
+            }
+        }
+        
+        // 加载单个交易对数据
+        async function loadSymbolData(symbol) {
+            console.log(`开始加载交易对 ${symbol} 的数据`);
+            if (!symbolTabs[symbol]) {
+                console.log(`交易对 ${symbol} 的标签页不存在`);
+                return;
+            }
+            
+            // 获取内容元素
+            const contentElement = document.getElementById(`tab-content-${safeId(symbol)}`);
+            if (!contentElement) {
+                console.log(`未找到交易对 ${symbol} 的内容元素`);
+                return;
+            }
+            
+            // 移除现有的加载覆盖层
+            const existingOverlay = contentElement.querySelector('.loading-overlay');
+            if (existingOverlay) existingOverlay.remove();
+            
+            // 创建并显示加载覆盖层
+            const loadingOverlay = document.createElement('div');
+            loadingOverlay.className = 'loading-overlay';
+            loadingOverlay.innerHTML = `
+                <div class="loading-spinner"></div>
+                <div class="loading-text">正在加载数据...</div>
+            `;
+            contentElement.appendChild(loadingOverlay);
+            console.log(`为交易对 ${symbol} 创建加载覆盖层`);
+            
+            try {
+                const interval = document.getElementById('interval').value;
+                const source = document.getElementById('source').value;
+                const fromDate = document.getElementById('from-date').value;
+                const toDate = document.getElementById('to-date').value;
+                
+                // 构建查询参数
+                const params = new URLSearchParams();
+                params.append('symbol', symbol);
+                params.append('interval', interval);
+                if (source) params.append('source', source);
+                if (fromDate) {
+                    // 转换日期格式为ISO字符串并使用正确的参数名
+                    const fromDateObj = new Date(fromDate);
+                    params.append('start_time', fromDateObj.toISOString());
+                    console.log(`添加开始时间参数: ${fromDateObj.toISOString()}`);
+                }
+                if (toDate) {
+                    // 转换日期格式为ISO字符串并使用正确的参数名
+                    const toDateObj = new Date(toDate);
+                    // 设置为当天的结束时间
+                    toDateObj.setHours(23, 59, 59, 999);
+                    params.append('end_time', toDateObj.toISOString());
+                    console.log(`添加结束时间参数: ${toDateObj.toISOString()}`);
+                }
+                
+                const apiUrl = `/api/history?${params.toString()}`;
+                console.log(`调用API获取数据: ${apiUrl}`);
+                
+                // 调用API获取数据
+                const response = await fetch(apiUrl);
+                
+                // 检查响应状态
+                if (!response.ok) {
+                    throw new Error(`API响应错误: ${response.status} ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log(`成功获取交易对 ${symbol} 的数据，记录数: ${data.data ? data.data.length : 0}`);
+                showMessage('success', `查询完成 ${symbol}，记录数: ${data.data ? data.data.length : 0}`);
+                if (!data.data || data.data.length === 0) {
+                    const adviceId = `advice-${symbol}`;
+                    let advice = document.getElementById(adviceId);
+                    if (!advice) {
+                        advice = document.createElement('div');
+                        advice.id = adviceId;
+                        advice.className = 'alert alert-warning mt-3';
+                        advice.innerHTML = `
+                            <div class="mb-2">${data.message || '当前条件无数据'}</div>
+                            <button class="btn btn-sm btn-primary" id="collect-${symbol}">立即采集该交易对数据</button>
+                            <div id="task-status-${symbol}" class="mt-2 small text-muted"></div>
+                        `;
+                        contentElement.prepend(advice);
+                        const btn = advice.querySelector(`#collect-${safeId(symbol)}`);
+                        btn.addEventListener('click', async () => {
+                            await startCollect(symbol);
+                        });
+                    }
+                }
+                
+                // 存储数据
+                symbolTabs[symbol].data = data.data || [];
+                
+                // 更新图表
+                updateChart(symbol, symbolTabs[symbol].data);
+                
+                // 更新数据表格
+                updateTable(symbol, symbolTabs[symbol].data);
+                
+                // 更新统计信息
+                updateStats(symbol, symbolTabs[symbol].data);
+                
+                // 隐藏加载覆盖层
+                const loadingOverlay = contentElement.querySelector('.loading-overlay');
+                if (loadingOverlay) {
+                    loadingOverlay.remove();
+                    console.log(`移除交易对 ${symbol} 的加载覆盖层`);
+                }
+            } catch (error) {
+                console.error(`加载${symbol}数据失败:`, error);
+                const errorMessage = `加载${symbol}数据失败: ${error.message}`;
+                console.error(errorMessage);
+                showMessage('danger', errorMessage);
+                
+                // 在UI中显示错误信息
+                const contentElement = document.getElementById(`tab-content-${symbol}`);
+                if (contentElement) {
+                    // 移除现有的错误提示
+                    const existingError = contentElement.querySelector('.alert-danger');
+                    if (existingError) existingError.remove();
+                    
+                    // 添加新的错误提示
+                    const errorElement = document.createElement('div');
+                    errorElement.className = 'alert alert-danger mt-3';
+                    errorElement.textContent = errorMessage;
+                    contentElement.prepend(errorElement);
+                }
+                
+                // 隐藏加载覆盖层
+                const loadingOverlay = contentElement.querySelector('.loading-overlay');
+                if (loadingOverlay) {
+                    loadingOverlay.remove();
+                    console.log(`加载失败后移除交易对 ${symbol} 的加载覆盖层`);
+                }
+            }
+        }
+
+        async function startCollect(symbol) {
+            try {
+                const interval = document.getElementById('interval').value;
+                showMessage('info', `开始采集 ${symbol} (${interval}) ...`);
+                const resp = await fetch('/api/collect_async', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol, interval })
+                });
+                const data = await resp.json();
+                if (!resp.ok) {
+                    showMessage('danger', `采集失败: ${data.error || resp.statusText}`);
+                    return;
+                }
+                const taskId = data.task_id;
+                if (!taskId) {
+                    showMessage('danger', '采集任务创建失败');
+                    return;
+                }
+                const statusEl = document.getElementById(`task-status-${symbol}`);
+                if (statusEl) statusEl.textContent = '任务已启动，正在采集...';
+                const poll = async () => {
+                    try {
+                        const r = await fetch(`/api/task/${taskId}`);
+                        const s = await r.json();
+                        if (statusEl && s) {
+                            statusEl.textContent = `状态: ${s.status} 进度: ${s.progress || 0}% 当前: ${s.current_pair || symbol}`;
+                        }
+                        if (s.status === 'completed') {
+                            showMessage('success', `采集完成: ${symbol}`);
+                            await loadSymbolData(symbol);
+                            return;
+                        }
+                        if (s.status === 'error' || s.status === 'failed' || s.status === 'cancelled') {
+                            showMessage('danger', `任务结束: ${s.status}`);
+                            return;
+                        }
+                        setTimeout(poll, 2000);
+                    } catch (e) {
+                        setTimeout(poll, 2000);
+                    }
+                };
+                setTimeout(poll, 1500);
+            } catch (e) {
+                showMessage('danger', `采集过程出错: ${e.message || e}`);
+            }
+        }
+        
+        // 更新所有标签页数据
+        async function updateAllTabsData() {
+            console.log('开始更新所有标签页数据');
+            const symbols = Object.keys(symbolTabs);
+            
+            if (symbols.length === 0) {
+                console.log('没有需要更新的交易对标签页');
+                return;
+            }
+            
+            // 使用Promise.allSettled确保所有请求都完成，即使有些失败
+            const promises = symbols.map(async (symbol) => {
+                try {
+                    await loadSymbolData(symbol);
+                    return { symbol, success: true };
+                } catch (error) {
+                    console.error(`更新交易对 ${symbol} 数据时出错:`, error);
+                    return { symbol, success: false, error: error.message };
+                }
+            });
+            
+            // 等待所有数据加载完成
+            const results = await Promise.allSettled(promises);
+            
+            // 统计成功和失败的数量
+            let successCount = 0;
+            let failureCount = 0;
+            
+            results.forEach(result => {
+                if (result.status === 'fulfilled' && result.value.success) {
+                    successCount++;
+                } else {
+                    failureCount++;
+                }
+            });
+            
+            console.log(`数据更新完成 - 成功: ${successCount}, 失败: ${failureCount}`);
+            
+            // 如果有失败的情况，显示汇总信息
+            if (failureCount > 0 && successCount < symbols.length) {
+                showMessage('warning', `部分数据更新失败 (${failureCount}/${symbols.length})，请检查网络连接或稍后重试`);
+            }
+        }
+        
+        // 更新图表
+        function updateChart(symbol, data) {
+            if (!symbolTabs[symbol]) return;
+            
+            // 清空现有数据集
+            const chart = symbolTabs[symbol].chart;
+            chart.data.datasets = [{
+                label: '收盘价',
+                data: [],
+                borderColor: '#3498db',
+                backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                borderWidth: 2,
+                tension: 0.1,
+                yAxisID: 'y'
+            }];
+            
+            // 准备数据，增强时间戳处理的健壮性
+            const processedData = data.map(item => {
+                try {
+                    if (!item.timestamp || item.timestamp <= 0) {
+                        console.warn(`无效时间戳: ${item.timestamp}`);
+                        return null;
+                    }
+                    
+                    // 处理不同格式的时间戳
+                    let timestampValue = item.timestamp;
+                    // 如果时间戳是数字且长度小于13位，可能是秒级时间戳，需要转换为毫秒级
+                    if (typeof timestampValue === 'number' && timestampValue.toString().length <= 10) {
+                        timestampValue *= 1000;
+                        console.log(`将秒级时间戳转换为毫秒级: ${item.timestamp} -> ${timestampValue}`);
+                    }
+                    
+                    const date = new Date(timestampValue);
+                    // 验证日期是否有效
+                    if (isNaN(date.getTime()) || date.getTime() <= 0) {
+                        console.warn(`无效日期: ${timestampValue}`);
+                        return null;
+                    }
+                    
+                    // 返回处理后的数据，包含格式化的时间字符串
+                    return {
+                        ...item,
+                        formattedTime: date.toLocaleString('zh-CN', {
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit'
+                        })
+                    };
+                } catch (error) {
+                    console.error(`处理时间戳时出错:`, error);
+                    return null;
+                }
+            }).filter(item => item !== null);
+            
+            // 提取格式化的时间和有效数据
+            const timestamps = processedData.map(item => item.formattedTime);
+            const validData = processedData;
+            const closePrices = validData.map(item => item.close || 0);
+            
+            // 更新图表数据
+            chart.data.labels = timestamps;
+            chart.data.datasets[0].data = closePrices;
+            
+            // 添加成交量数据集
+            if (validData.length > 0) {
+                const volumeDataset = {
+                    label: '成交量',
+                    data: validData.map(item => item.volume || 0),
+                    backgroundColor: 'rgba(46, 204, 113, 0.2)',
+                    borderColor: '#27ae60',
+                    borderWidth: 1,
+                    type: 'bar',
+                    yAxisID: 'y1',
+                    order: 2
+                };
+                chart.data.datasets.push(volumeDataset);
+                
+                // 添加成交量Y轴
+                if (!chart.options.scales.y1) {
+                    chart.options.scales.y1 = {
+                        position: 'right',
+                        grid: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: '成交量'
+                        }
+                    };
+                }
+            }
+            
+            chart.update();
+        }
+        
+        // 更新数据表格
+        function updateTable(symbol, data) {
+            if (!symbolTabs[symbol]) return;
+            
+            // 过滤掉无效时间戳的数据，修复1970年问题
+            const validData = data.filter(item => item.timestamp && item.timestamp > 0);
+            
+            const table = symbolTabs[symbol].table;
+            if (table) {
+                table.clear();
+                table.rows.add(validData);
+                table.draw();
+            } else {
+                const tbody = document.querySelector(`#table-${safeId(symbol)} tbody`);
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                validData.forEach(row => {
+                    const tr = document.createElement('tr');
+                    const ts = typeof row.timestamp === 'number' && row.timestamp.toString().length <= 10 ? row.timestamp * 1000 : row.timestamp;
+                    const date = new Date(ts);
+                    const tsText = isNaN(date.getTime()) ? '' : date.toLocaleString('zh-CN', {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+                    const cells = [
+                        tsText,
+                        (parseFloat(row.open)||0).toFixed(8),
+                        (parseFloat(row.high)||0).toFixed(8),
+                        (parseFloat(row.low)||0).toFixed(8),
+                        (parseFloat(row.close)||0).toFixed(8),
+                        (parseFloat(row.volume)||0).toFixed(4),
+                        row.source || '' ,
+                        ''
+                    ];
+                    cells.forEach(text => {
+                        const td = document.createElement('td');
+                        td.textContent = text;
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        
+        // 更新统计信息
+        function updateStats(symbol, data) {
+            if (!symbolTabs[symbol]) return;
+            
+            // 过滤掉无效时间戳的数据
+            const validData = data.filter(item => item.timestamp && item.timestamp > 0);
+            
+            // 更新总记录数（真实数据，非硬编码）
+            document.getElementById(`records-${symbol}`).textContent = validData.length;
+            
+            // 计算价格范围
+            if (validData.length > 0) {
+                const prices = validData.map(item => parseFloat(item.close) || 0).filter(price => !isNaN(price) && price > 0);
+                if (prices.length > 0) {
+                    const minPrice = Math.min(...prices);
+                    const maxPrice = Math.max(...prices);
+                    document.getElementById(`price-${symbol}`).textContent = `${minPrice.toFixed(4)} - ${maxPrice.toFixed(4)}`;
+                } else {
+                    document.getElementById(`price-${symbol}`).textContent = '无数据';
+                }
+                
+                // 计算平均交易量
+                const volumes = validData.map(item => parseFloat(item.volume) || 0).filter(vol => !isNaN(vol));
+                const avgVolume = volumes.reduce((sum, vol) => sum + vol, 0) / volumes.length;
+                document.getElementById(`volume-${symbol}`).textContent = isNaN(avgVolume) ? '0.00' : avgVolume.toFixed(4);
+                
+                // 更新数据来源
+                const sources = [...new Set(validData.map(item => item.source || '未知'))];
+                document.getElementById(`source-${symbol}`).textContent = sources.join(', ');
+            } else {
+                document.getElementById(`price-${symbol}`).textContent = '无数据';
+                document.getElementById(`volume-${symbol}`).textContent = '无数据';
+                document.getElementById(`source-${symbol}`).textContent = '无数据';
+            }
+        }
+        
+        // 查看数据详情
+        function viewDataDetails(data) {
+            let timestamp = '无数据';
+            if (data.timestamp && data.timestamp > 0) {
+                const date = new Date(data.timestamp);
+                if (date.getTime() > 0) {
+                    timestamp = date.toLocaleString();
+                }
+            }
+            
+            alert(`时间: ${timestamp}\n开盘价: ${data.open || '-'}\n最高价: ${data.high || '-'}\n最低价: ${data.low || '-'}\n收盘价: ${data.close || '-'}\n成交量: ${data.volume || '-'}\n来源: ${data.source || '-'}`);
+        }
+        
+        // 导出数据
+        async function exportData() {
+            try {
+                // 导出当前激活的标签页数据
+                const activeTab = document.querySelector('.symbol-tab.active');
+                if (!activeTab) {
+                    alert('请先添加交易对');
+                    return;
+                }
+                
+                const symbol = activeTab.dataset.symbol;
+                const interval = document.getElementById('interval').value;
+                const source = document.getElementById('source').value;
+                const fromDate = document.getElementById('from-date').value;
+                const toDate = document.getElementById('to-date').value;
+                
+                // 构建查询参数
+                const params = new URLSearchParams();
+                params.append('symbol', symbol);
+                params.append('interval', interval);
+                if (source) params.append('source', source);
+                if (fromDate) params.append('from_date', fromDate);
+                if (toDate) params.append('to_date', toDate);
+                
+                // 触发下载
+                window.location.href = `/api/export?${params.toString()}`;
+            } catch (error) {
+                console.error('导出数据失败:', error);
+                alert('导出数据失败，请重试');
+            }
+        }
+        
+        // 设置默认日期范围（过去30天）
+        function setDefaultDateRange() {
+            const toDate = new Date();
+            const fromDate = new Date();
+            fromDate.setDate(toDate.getDate() - 30);
+            
+            document.getElementById('to-date').valueAsDate = toDate;
+            document.getElementById('from-date').valueAsDate = fromDate;
+        }
+        
+        // 为标签页添加点击事件委托
+        document.getElementById('symbol-tabs').addEventListener('click', (e) => {
+            const tab = e.target.closest('.symbol-tab');
+            if (tab && !e.target.classList.contains('tab-close')) {
+                switchToTab(tab.dataset.symbol);
+            }
+        });
+    </script>
+</body>
+</html>
